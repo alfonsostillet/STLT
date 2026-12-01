@@ -696,6 +696,14 @@ static Measured Watch( Receiver& receiver, FakeTraktor& traktor, double seconds,
 	return m;
 }
 
+// The worst sample (the first ones after a jump, before the line has others) and the time to follow a jump depend on how
+// often Traktor posts: the limits are for its 30 ms. A test machine that cannot keep up (the CI's macOS runner: every
+// 58 to 80 ms, up to 150) gets them in proportion; the average error's limit does not move.
+static double Cadence( const Measured& m )
+{
+	return std::max( 1.0, m.postGap / 0.030 );
+}
+
 static void TestOnThisComputer()
 {
 	std::string error;
@@ -712,8 +720,8 @@ static void TestOnThisComputer()
 	             m.mean * 1000, m.worst * 1000, m.worstAt * 1000, m.followJump * 1000, m.roundTrip * 1000, m.postGap * 1000, m.postGapMax * 1000 );
 	CHECK( m.found && m.synced && m.track && m.name == "DJ-LAPTOP" );
 	CHECK( m.mean < 0.005 * kSlow );
-	CHECK( m.worst < 0.020 * kSlow );
-	CHECK( m.followJump >= 0 && m.followJump < 0.1 * kSlow );
+	CHECK( m.worst < 0.020 * kSlow * Cadence( m ) );
+	CHECK( m.followJump >= 0 && m.followJump < 0.1 * kSlow * Cadence( m ) );
 	CHECK( m.roundTrip < 0.005 * kSlow );
 	// The transmitter knows who listens.
 	std::vector< Sender::Subscriber > subs = sender.Subscribers();
@@ -757,8 +765,8 @@ static void TestBadNetwork()
 	             m.postGapMax * 1000 );
 	CHECK( m.found && m.synced && m.track );
 	CHECK( m.mean < 0.006 * kSlow );
-	CHECK( m.worst < 0.030 * kSlow );
-	CHECK( m.followJump >= 0 && m.followJump < 0.15 * kSlow );
+	CHECK( m.worst < 0.030 * kSlow * Cadence( m ) );
+	CHECK( m.followJump >= 0 && m.followJump < 0.15 * kSlow * Cadence( m ) );
 	CHECK( m.lost > 0 );
 	receiver.Stop();
 	sender.Stop();
