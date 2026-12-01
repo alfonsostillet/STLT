@@ -15,6 +15,12 @@ Switch between them with the two icons at the top right (or the Tab key). Each o
 
 > **Mac users wanted.** The macOS version builds automatically but **has never been tested on a real Mac**. If you can try it, any feedback is very welcome, even just "it opens" or "it doesn't": please [open an issue](https://github.com/alfonsostillet/STLT/issues).
 
+## New in 2.0.2
+
+- **The NIMS switch**: a **NIMS** button next to LINK turns NIMS PRO LINK on and off, like Ableton Link. A layer is no longer locked while a linked track plays: launch or stop a clip by hand on it and NIMS goes off by itself; press NIMS again and every linked clip comes back at its track's place.
+- **Track Links**: a panel with every track the DJ's decks have had, remembered from one night to the next, and its clip. Link a clip to a track without the DJ playing it; the X unlinks. One clip per track.
+- **Hide a layer's Master and Audio faders** (*Preferences → General*), for shows without sound or where only opacity is used. Thanks to [l3lab](https://github.com/l3lab) for the idea and the code.
+
 ## New in 2.0.1
 
 - **NIMS PRO LINK** (preview): the DJ's Traktor drives your clips from another computer. When the DJ starts a track, its clip starts on its layer and follows it, the tempo follows the deck on air, and Traktor's stems can move any parameter. [How to use it](#nims-pro-link-traktor-drives-your-clips-preview).
@@ -113,6 +119,8 @@ Like Pioneer's Pro DJ Link and Denon's StageLinQ, but for **Traktor**: the DJ's 
 - **The DJ's mix is the visuals' mix.** A linked clip's opacity follows its track's channel fader. While the DJ only cues a track in the headphones (fader down), its visual waits.
 - **Tempo.** STLT's BPM and beat follow the deck on air (playing, highest fader), with the bars on Traktor's grid.
 - **Stems on any parameter.** In any parameter's *Animate* menu, choose *Traktor Drums*, *Bass*, *Other*, *Vocals* or *Level*.
+- **The NIMS switch.** The **NIMS** button in the toolbar, next to LINK, turns it on and off like Ableton Link: lit, the linked clips follow the DJ; off, the layers are yours. Launch or stop a clip by hand on a layer NIMS is playing and NIMS goes off by itself, so you are never locked out; press NIMS again and every linked clip comes back at its track's place. It can be mapped to a key or a MIDI pad.
+- **Track Links.** The **Track Links** panel lists every track the DJ's decks have had, remembered from one night to the next, with its clip. Drag a track onto a clip to link it without the DJ playing it; the **X** unlinks (also on each deck of the Traktor panel). A track has one clip: linking it to another clip replaces the old link.
 
 <img src="docs/images/nimslink-transmitter.webp" alt="The NIMS PRO LINK transmitter: lights for Traktor, the network and the VJs connected, then the four decks, with Kerala playing and its visual on air" width="440" align="right">
 
@@ -179,4 +187,4 @@ GPL-3.0: see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES
 
 ## About this version
 
-This is version 2.0.1: version 2.0, with a crash fixed and NIMS PRO LINK in preview. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
+This is version 2.0.2: version 2.0, with a crash fixed, NIMS PRO LINK in preview with its NIMS switch and Track Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.

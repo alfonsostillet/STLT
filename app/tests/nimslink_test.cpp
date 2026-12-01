@@ -10,6 +10,8 @@
 #include <random>
 #include <thread>
 #include <vector>
+#include "nimslink/Hand.h"
+#include "nimslink/Library.h"
 #include "nimslink/Link.h"
 #include "nimslink/Net.h"
 #include "nimslink/Protocol.h"
@@ -27,6 +29,26 @@
 #endif
 
 using namespace nimslink;
+
+// Under AddressSanitizer every thread runs several times slower (the CI's windows-asan job: 7.7 ms on average through
+// the bad network, against 1.5 to 2 ms otherwise): the timing limits are doubled there. They are the real ones elsewhere.
+#if defined( __SANITIZE_ADDRESS__ )
+constexpr double kSlow = 2.0;
+#elif defined( __has_feature )
+#if __has_feature( address_sanitizer )
+constexpr double kSlow = 2.0;
+#else
+constexpr double kSlow = 1.0;
+#endif
+#else
+constexpr double kSlow = 1.0;
+#endif
+
+#ifdef __APPLE__
+// As the transmitter does (transmitter/KeepAwake.mm): without it macOS may hold back the timers and the network of a
+// program it sees as in the background, which the CI's test runs are (jumps followed in 120 ms instead of 20).
+void KeepAwake();
+#endif
 
 static int failures = 0;
 
@@ -147,6 +169,88 @@ static void TestTrackIds()
 	untagged.file = "/Users/dj/Music/03 Cirrus.aiff";
 	CHECK( IdOf( untagged ).title == "03 Cirrus" );
 	CHECK( !SameTrack( TrackId(), TrackId() ) );
+	// The key matches as SameTrack does, lengths aside.
+	TrackId c = a;
+	c.title   = "kerala!";
+	CHECK( TrackKey( a ) == TrackKey( c ) && SameTrack( a, c ) );
+	c.artist = "Bonobo feat. Someone";
+	CHECK( TrackKey( a ) != TrackKey( c ) );
+}
+
+// Whether NIMS PRO LINK has a layer: it launches the clip of the track that plays, and a launch or a stop by the VJ on a
+// layer it has is what turns NIMS off (the App does that when Touched says so).
+static void TestLayerHand()
+{
+	TrackId kerala = IdOf( Kerala() ), kong = kerala;
+	kong.title     = "Kong";
+	kong.length    = 300;
+
+	// Nothing linked plays: NIMS does nothing, and the VJ's launches leave it on.
+	LayerHand h;
+	CHECK( !h.Step( nullptr, false, true ) );
+	CHECK( !h.Touched() );
+
+	// Kerala plays: its clip is launched once, then NIMS holds the layer.
+	CHECK( h.Step( &kerala, false, false ) );
+	CHECK( h.held && SameTrack( h.track, kerala ) );
+	CHECK( !h.Step( &kerala, true, true ) );
+
+	// The DJ mixes into Kong, linked on this layer: its clip comes in.
+	CHECK( h.Step( &kong, false, true ) );
+	CHECK( !h.Step( &kong, true, true ) );
+
+	// The VJ launches something on the layer: NIMS had it, so NIMS goes off; a second touch is the VJ's alone.
+	CHECK( h.Touched() );
+	CHECK( !h.held && !h.Touched() );
+
+	// NIMS on again: Kong's clip is launched again, at once.
+	CHECK( h.Step( &kong, false, true ) );
+
+	// What NIMS put stays while no linked track plays (the clip holds its frame), and is let go when the layer empties
+	// some other way (a deck of clips removed); then the VJ's actions on it leave NIMS on.
+	CHECK( !h.Step( nullptr, false, true ) );
+	CHECK( h.held );
+	CHECK( !h.Step( nullptr, false, false ) );
+	CHECK( !h.held && !h.Touched() );
+}
+
+// The tracks the decks have had, kept from one night to the next.
+static void TestLibrary()
+{
+	TrackLibrary library;
+	TrackInfo k = Kerala();
+	CHECK( library.Remember( k, 100 ) );
+	CHECK( !library.Remember( k, 200 ) ); // the same again: only the time moves
+	CHECK( library.Tracks().size() == 1 && library.Tracks()[ 0 ].seen == 200 );
+	TrackInfo regrid = k;
+	regrid.bpm       = 125;
+	CHECK( library.Remember( regrid, 300 ) ); // new details are worth saving
+	TrackInfo cirrus;
+	cirrus.file   = "/Users/dj/Music/03 Cirrus.aiff";
+	cirrus.length = 333;
+	CHECK( library.Remember( cirrus, 400 ) );
+	CHECK( !library.Remember( TrackInfo(), 400 ) ); // an empty deck's track is no track
+	CHECK( library.Tracks().size() == 2 );
+	CHECK( library.Find( IdOf( k ) ) && library.Find( IdOf( k ) )->bpm == 125 );
+
+	// Saved and loaded: the same tracks, and a broken file loads as nothing.
+	TrackLibrary again;
+	CHECK( again.Load( library.Save() ) );
+	CHECK( again.Tracks().size() == 2 );
+	const LibraryTrack* c = again.Find( IdOf( cirrus ) );
+	CHECK( c && c->id.title == "03 Cirrus" && std::fabs( c->id.length - 333 ) < 1e-9 && c->seen == 400 );
+	CHECK( !again.Load( "{ not json" ) && again.Tracks().empty() );
+	CHECK( !again.Load( "{\"format\":\"something else\",\"tracks\":[]}" ) );
+
+	// A title that is not valid UTF-8 does not stop the save.
+	TrackInfo broken;
+	broken.title  = std::string( "Caf\xE9 Del Mar" );
+	broken.artist = "Energy 52";
+	library.Remember( broken, 500 );
+	CHECK( again.Load( library.Save() ) && again.Tracks().size() == 3 );
+
+	library.Forget( IdOf( k ) );
+	CHECK( library.Tracks().size() == 2 && !library.Find( IdOf( k ) ) );
 }
 
 // The transmitter's clock runs 20 parts per million fast and 1234.5 s ahead; round trips take 0.2..0.6 ms, and one
@@ -582,10 +686,10 @@ static void TestOnThisComputer()
 	std::printf( "this computer: position error %.2f ms on average, %.2f ms at worst; jump followed in %.0f ms; round trip %.2f ms\n",
 	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000 );
 	CHECK( m.found && m.synced && m.track && m.name == "DJ-LAPTOP" );
-	CHECK( m.mean < 0.005 );
-	CHECK( m.worst < 0.020 );
-	CHECK( m.followJump >= 0 && m.followJump < 0.1 );
-	CHECK( m.roundTrip < 0.005 );
+	CHECK( m.mean < 0.005 * kSlow );
+	CHECK( m.worst < 0.020 * kSlow );
+	CHECK( m.followJump >= 0 && m.followJump < 0.1 * kSlow );
+	CHECK( m.roundTrip < 0.005 * kSlow );
 	// The transmitter knows who listens.
 	std::vector< Sender::Subscriber > subs = sender.Subscribers();
 	CHECK( subs.size() == 1 && subs[ 0 ].name == "VJ-ARENA" );
@@ -595,10 +699,16 @@ static void TestOnThisComputer()
 	Sleep( 0.1 );
 	subs = sender.Subscribers();
 	CHECK( subs.size() == 1 && subs[ 0 ].visuals[ 0 ] == Visual::OnAir && subs[ 0 ].visuals[ 1 ] == Visual::Ready && subs[ 0 ].visuals[ 2 ] == Visual::None );
-	// The transmitter goes away: the receiver says so at once.
+	// The transmitter goes away: the receiver says so at once (its goodbye; on a busy machine it may take a moment).
 	sender.Stop();
-	Sleep( 0.1 );
+	double stopped = Now();
 	std::vector< Source > s = receiver.Sources( Now() );
+	while( Now() - stopped < 1.0 && !( s.size() == 1 && !s[ 0 ].online ) )
+	{
+		Sleep( 0.01 );
+		s = receiver.Sources( Now() );
+	}
+	std::printf( "this computer: the transmitter's goodbye seen in %.0f ms\n", ( Now() - stopped ) * 1000 );
 	CHECK( s.size() == 1 && !s[ 0 ].online && !s[ 0 ].decks[ 0 ].present );
 	receiver.Stop();
 }
@@ -620,9 +730,9 @@ static void TestBadNetwork()
 	             "round trip %.2f ms; %d packets lost\n",
 	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000, m.lost );
 	CHECK( m.found && m.synced && m.track );
-	CHECK( m.mean < 0.006 );
-	CHECK( m.worst < 0.030 );
-	CHECK( m.followJump >= 0 && m.followJump < 0.15 );
+	CHECK( m.mean < 0.006 * kSlow );
+	CHECK( m.worst < 0.030 * kSlow );
+	CHECK( m.followJump >= 0 && m.followJump < 0.15 * kSlow );
 	CHECK( m.lost > 0 );
 	receiver.Stop();
 	sender.Stop();
@@ -630,8 +740,13 @@ static void TestBadNetwork()
 
 int main()
 {
+#ifdef __APPLE__
+	KeepAwake();
+#endif
 	TestPackets();
 	TestTrackIds();
+	TestLayerHand();
+	TestLibrary();
 	TestClock();
 	TestDeck();
 	TestLeadingDeck();
