@@ -567,6 +567,15 @@ struct FakeTraktor
 	std::atomic< double > origin{ 0 };
 	std::atomic< double > jumpAt{ -1 };   // a jump to hotcue 1 at this time
 	std::atomic< double > jumpSent{ -1 }; // when the first post carrying it went out (Traktor reads late, and posts every 30 ms)
+	// How often it really posts (every 30 ms when the machine keeps up): the time between posts, on average and at most.
+	std::atomic< double > lastPost{ -1 }, gapSum{ 0 }, gapMax{ 0 };
+	std::atomic< int > gaps{ 0 };
+	void ResetGaps()
+	{
+		gapSum = 0;
+		gapMax = 0;
+		gaps   = 0;
+	}
 	std::thread thread;
 	explicit FakeTraktor( Sender& to ) : sender( to )
 	{
@@ -590,6 +599,14 @@ struct FakeTraktor
 				d[ 0 ].volume   = 1;
 				d[ 0 ].stems[ 0 ] = 0.5f;
 				sender.Publish( d, now );
+				double last = lastPost;
+				if( last > 0 )
+				{
+					gapSum = gapSum + ( now - last );
+					gapMax = std::max( (double)gapMax, now - last );
+					gaps   = gaps + 1;
+				}
+				lastPost = now;
 				double j = jumpAt;
 				if( j > 0 && read >= j && jumpSent < 0 )
 					jumpSent = now;
@@ -614,6 +631,8 @@ struct FakeTraktor
 struct Measured
 {
 	double mean = 0, worst = 0, followJump = -1;
+	double worstAt = 0;              // when the worst sample was, from the jump (seconds; negative: before it)
+	double postGap = 0, postGapMax = 0; // the made-up Traktor's time between posts, on average and at most
 	bool found = false, synced = false, track = false;
 	double roundTrip = 0;
 	int lost = 0;
@@ -640,6 +659,7 @@ static Measured Watch( Receiver& receiver, FakeTraktor& traktor, double seconds,
 	double jumpTime = jump ? start + seconds / 2 : -1;
 	if( jump )
 		traktor.jumpAt = jumpTime;
+	traktor.ResetGaps();
 	while( Now() - start < seconds )
 	{
 		double now = Now();
@@ -662,13 +682,17 @@ static Measured Watch( Receiver& receiver, FakeTraktor& traktor, double seconds,
 			if( !nearJump )
 			{
 				sum += error;
+				if( error > m.worst )
+					m.worstAt = jump ? now - jumpTime : now - start;
 				m.worst = std::max( m.worst, error );
 				++count;
 			}
 		}
 		Sleep( 1.0 / 60 );
 	}
-	m.mean = count ? sum / count : 1;
+	m.mean       = count ? sum / count : 1;
+	m.postGap    = traktor.gaps > 0 ? traktor.gapSum / traktor.gaps : 0;
+	m.postGapMax = traktor.gapMax;
 	return m;
 }
 
@@ -683,8 +707,9 @@ static void TestOnThisComputer()
 	sender.AnnounceTo( { 0x7F000001, 52190 } );
 	FakeTraktor traktor( sender );
 	Measured m = Watch( receiver, traktor, 3.0, true );
-	std::printf( "this computer: position error %.2f ms on average, %.2f ms at worst; jump followed in %.0f ms; round trip %.2f ms\n",
-	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000 );
+	std::printf( "this computer: position error %.2f ms on average, %.2f ms at worst (%+.0f ms from the jump); jump followed in %.0f ms; "
+	             "round trip %.2f ms; Traktor posted every %.1f ms (%.1f at most)\n",
+	             m.mean * 1000, m.worst * 1000, m.worstAt * 1000, m.followJump * 1000, m.roundTrip * 1000, m.postGap * 1000, m.postGapMax * 1000 );
 	CHECK( m.found && m.synced && m.track && m.name == "DJ-LAPTOP" );
 	CHECK( m.mean < 0.005 * kSlow );
 	CHECK( m.worst < 0.020 * kSlow );
@@ -726,9 +751,10 @@ static void TestBadNetwork()
 	receiver.SetAddresses( { "127.0.0.1:" + std::to_string( network.Port() ) } );
 	FakeTraktor traktor( sender );
 	Measured m = Watch( receiver, traktor, 4.0, true );
-	std::printf( "bad network (1-8 ms, 5%% lost): position error %.2f ms on average, %.2f ms at worst; jump followed in %.0f ms; "
-	             "round trip %.2f ms; %d packets lost\n",
-	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000, m.lost );
+	std::printf( "bad network (1-8 ms, 5%% lost): position error %.2f ms on average, %.2f ms at worst (%+.0f ms from the jump); jump "
+	             "followed in %.0f ms; round trip %.2f ms; %d packets lost; Traktor posted every %.1f ms (%.1f at most)\n",
+	             m.mean * 1000, m.worst * 1000, m.worstAt * 1000, m.followJump * 1000, m.roundTrip * 1000, m.lost, m.postGap * 1000,
+	             m.postGapMax * 1000 );
 	CHECK( m.found && m.synced && m.track );
 	CHECK( m.mean < 0.006 * kSlow );
 	CHECK( m.worst < 0.030 * kSlow );
