@@ -30,6 +30,26 @@
 
 using namespace nimslink;
 
+// Under AddressSanitizer every thread runs several times slower (the CI's windows-asan job: 7.7 ms on average through
+// the bad network, against 1.5 to 2 ms otherwise): the timing limits are doubled there. They are the real ones elsewhere.
+#if defined( __SANITIZE_ADDRESS__ )
+constexpr double kSlow = 2.0;
+#elif defined( __has_feature )
+#if __has_feature( address_sanitizer )
+constexpr double kSlow = 2.0;
+#else
+constexpr double kSlow = 1.0;
+#endif
+#else
+constexpr double kSlow = 1.0;
+#endif
+
+#ifdef __APPLE__
+// As the transmitter does (transmitter/KeepAwake.mm): without it macOS may hold back the timers and the network of a
+// program it sees as in the background, which the CI's test runs are (jumps followed in 120 ms instead of 20).
+void KeepAwake();
+#endif
+
 static int failures = 0;
 
 #define CHECK( condition )                                                                           \
@@ -666,13 +686,10 @@ static void TestOnThisComputer()
 	std::printf( "this computer: position error %.2f ms on average, %.2f ms at worst; jump followed in %.0f ms; round trip %.2f ms\n",
 	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000 );
 	CHECK( m.found && m.synced && m.track && m.name == "DJ-LAPTOP" );
-	// The limits catch a link that goes wrong (a fault shows as tens or hundreds of milliseconds, all the time). The
-	// numbers printed above are the measurement; a single sample can be held up by a shared machine's other work (the
-	// CI's macOS runners: 20.7 ms at worst, 1.6 to 3.3 ms on average), so the worst sample has room.
-	CHECK( m.mean < 0.005 );
-	CHECK( m.worst < 0.050 );
-	CHECK( m.followJump >= 0 && m.followJump < 0.1 );
-	CHECK( m.roundTrip < 0.005 );
+	CHECK( m.mean < 0.005 * kSlow );
+	CHECK( m.worst < 0.020 * kSlow );
+	CHECK( m.followJump >= 0 && m.followJump < 0.1 * kSlow );
+	CHECK( m.roundTrip < 0.005 * kSlow );
 	// The transmitter knows who listens.
 	std::vector< Sender::Subscriber > subs = sender.Subscribers();
 	CHECK( subs.size() == 1 && subs[ 0 ].name == "VJ-ARENA" );
@@ -713,11 +730,9 @@ static void TestBadNetwork()
 	             "round trip %.2f ms; %d packets lost\n",
 	             m.mean * 1000, m.worst * 1000, m.followJump * 1000, m.roundTrip * 1000, m.lost );
 	CHECK( m.found && m.synced && m.track );
-	// As on this computer: limits for a link gone wrong, with room for a busy machine (Windows under AddressSanitizer:
-	// 7.7 ms on average).
-	CHECK( m.mean < 0.010 );
-	CHECK( m.worst < 0.050 );
-	CHECK( m.followJump >= 0 && m.followJump < 0.15 );
+	CHECK( m.mean < 0.006 * kSlow );
+	CHECK( m.worst < 0.030 * kSlow );
+	CHECK( m.followJump >= 0 && m.followJump < 0.15 * kSlow );
 	CHECK( m.lost > 0 );
 	receiver.Stop();
 	sender.Stop();
@@ -725,6 +740,9 @@ static void TestBadNetwork()
 
 int main()
 {
+#ifdef __APPLE__
+	KeepAwake();
+#endif
 	TestPackets();
 	TestTrackIds();
 	TestLayerHand();
