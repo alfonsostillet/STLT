@@ -15,6 +15,12 @@ Switch between them with the two icons at the top right (or the Tab key). Each o
 
 > **Mac users wanted.** The macOS version builds automatically but **has never been tested on a real Mac**. If you can try it, any feedback is very welcome, even just "it opens" or "it doesn't": please [open an issue](https://github.com/alfonsostillet/STLT/issues).
 
+## New in 2.0.2
+
+- **The NIMS switch**: a **NIMS** button next to LINK turns NIMS PRO LINK on and off, like Ableton Link. A layer is no longer locked while a linked track plays: launch or stop a clip by hand on it and NIMS goes off by itself; press NIMS again and every linked clip comes back at its track's place.
+- **Track Links**: a panel with every track the DJ's decks have had, remembered from one night to the next, and its clip. Link a clip to a track without the DJ playing it; the X unlinks. One clip per track.
+- **Hide a layer's Master and Audio faders** (*Preferences → General*), for shows without sound or where only opacity is used. Thanks to [l3lab](https://github.com/l3lab) for the idea and the code.
+
 ## New in 2.0.1
 
 - **NIMS PRO LINK** (preview): the DJ's Traktor drives your clips from another computer. When the DJ starts a track, its clip starts on its layer and follows it, the tempo follows the deck on air, and Traktor's stems can move any parameter. [How to use it](#nims-pro-link-traktor-drives-your-clips-preview).
@@ -181,4 +187,4 @@ GPL-3.0: see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES
 
 ## About this version
 
-This is version 2.0.1: version 2.0, with a crash fixed and NIMS PRO LINK in preview. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
+This is version 2.0.2: version 2.0, with a crash fixed, NIMS PRO LINK in preview with its NIMS switch and Track Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
