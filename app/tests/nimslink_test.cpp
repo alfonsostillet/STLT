@@ -21,6 +21,8 @@
 #define NOMINMAX
 #endif
 #include <winsock2.h>
+#include <windows.h>
+#include <mmsystem.h> // timeBeginPeriod
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -776,6 +778,11 @@ int main()
 {
 #ifdef __APPLE__
 	KeepAwake();
+#endif
+#ifdef _WIN32
+	// Windows wakes waiting threads on a 15.6 ms timer by default: the made-up bad network, which holds each packet
+	// 1 to 8 ms, then held them 16 ms (the CI: 16 ms round trips, 6.05 ms on average). At 1 ms it delays as meant.
+	timeBeginPeriod( 1 );
 #endif
 	TestPackets();
 	TestTrackIds();

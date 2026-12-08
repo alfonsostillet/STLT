@@ -214,6 +214,9 @@ endif()
 # NIMS PRO LINK end to end: packets, clocks, decks followed between packets, Traktor's posts, two programs on this computer.
 add_executable(nimslink_test tests/nimslink_test.cpp)
 target_link_libraries(nimslink_test PRIVATE stltvj-nimslink)
+if(WIN32)
+    target_link_libraries(nimslink_test PRIVATE winmm) # timeBeginPeriod
+endif()
 if(APPLE)
     # Timers and network as the transmitter has them: no App Nap (transmitter/KeepAwake.mm).
     target_sources(nimslink_test PRIVATE transmitter/KeepAwake.mm)
