@@ -5,12 +5,15 @@
 #include <cstring>
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
 #include <json.hpp>
 #include <random>
 #include <unordered_set>
 
 namespace stltvj
 {
+namespace fs = std::filesystem;
+
 namespace
 {
 Vec2 Lerp( Vec2 a, Vec2 b, float t )
@@ -1566,6 +1569,29 @@ void ImportSoftEdge( const std::string& body, Slice& s )
 	s.edge.luminance = number( "Luminance", s.edge.luminance, 0, 1 );
 	s.edge.gamma     = number( "Gamma", s.edge.gamma, 0.5f, 3 );
 }
+}
+
+std::string ResolumePresetReference( const std::string& xml )
+{
+	if( xml.find( "<CurrentCompositionTextureSize" ) != std::string::npos )
+		return {};
+	size_t at = xml.find( "<ScreenSetup" );
+	if( at == std::string::npos )
+		return {};
+	size_t end = xml.find( '>', at );
+	std::string name = Attribute( xml.substr( at, end == std::string::npos ? std::string::npos : end - at + 1 ), "presetFile" );
+	size_t first = name.find_first_not_of( " \t" ), last = name.find_last_not_of( " \t" );
+	return first == std::string::npos ? std::string() : name.substr( first, last - first + 1 );
+}
+
+std::string ResolumePresetPath( const std::string& advancedOutputPath, const std::string& preset )
+{
+	// Up from the file and its Preferences folder, then into Presets/Advanced Output.
+	fs::path product = fs::u8path( advancedOutputPath ).parent_path().parent_path();
+	std::string file = preset;
+	if( file.size() < 4 || ( file.compare( file.size() - 4, 4, ".xml" ) != 0 && file.compare( file.size() - 4, 4, ".XML" ) != 0 ) )
+		file += ".xml";
+	return ( product / "Presets" / "Advanced Output" / fs::u8path( file ) ).u8string();
 }
 
 bool ImportResolumeXml( const std::string& xml, AdvancedOutputSetup& out, std::string& error, int* compWidth, int* compHeight )

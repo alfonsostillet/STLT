@@ -1,4 +1,5 @@
 // Tests for the advanced output without a GPU: warps, contours, masks, polygons, soft edges, saving and Resolume import.
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -10,6 +11,7 @@
 #include <json.hpp>
 
 using namespace stltvj;
+namespace fs = std::filesystem;
 
 static int failures = 0;
 
@@ -185,6 +187,16 @@ static void TestResolumeImport()
 	CHECK( s.slices[ 1 ].name == "A" && Near( s.slices[ 1 ].corners[ 2 ], { 960, 1080 } ) ); // no output rect: follows the input
 	CHECK( s.slices[ 2 ].name == "B" && Near( s.slices[ 2 ].input[ 0 ], { 500, 0 } ) && Near( s.slices[ 2 ].corners[ 2 ], { 10, 10 } ) );
 	CHECK( !ImportResolumeXml( "<nope/>", setup, error ) );
+
+	// With a preset loaded, Arena 7.22 may write only its name (issue #6): the setup is in the preset's file.
+	std::string onlyPreset = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<ScreenSetup name=\"ScreenSetup\" presetFile=\"Bunker\">\n"
+	                         "\t<versionInfo name=\"Resolume Arena\" majorVersion=\"7\" minorVersion=\"22\" microVersion=\"0\" revision=\"42164\"/>\n</ScreenSetup>";
+	CHECK( ResolumePresetReference( onlyPreset ) == "Bunker" );
+	CHECK( ResolumePresetReference( xml ) == "" ); // a setup of its own
+	CHECK( !ImportResolumeXml( onlyPreset, setup, error ) );
+	fs::path preset = fs::u8path( ResolumePresetPath( "/Users/fx/Documents/Resolume Arena/Preferences/AdvancedOutput.xml", "Bunker" ) );
+	CHECK( preset == fs::u8path( "/Users/fx/Documents/Resolume Arena/Presets/Advanced Output/Bunker.xml" ) );
+	CHECK( fs::u8path( ResolumePresetPath( "/a/Resolume Avenue/Preferences/AdvancedOutput.xml", "Club.xml" ) ).filename() == "Club.xml" );
 }
 
 static void TestContour()
