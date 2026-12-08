@@ -2194,7 +2194,18 @@ bool App::ImportResolumeOutput( const std::string& path )
 	std::string xml, error;
 	AdvancedOutputSetup imported;
 	int compWidth = 0, compHeight = 0;
-	if( !ReadTextFile( path, xml ) || !ImportResolumeXml( xml, imported, error, &compWidth, &compHeight ) )
+	bool read = ReadTextFile( path, xml );
+	// An AdvancedOutput.xml that only names the preset Arena has loaded: the setup is in the preset's file.
+	if( std::string preset = read ? ResolumePresetReference( xml ) : std::string(); !preset.empty() )
+	{
+		std::string presetFile = ResolumePresetPath( path, preset );
+		if( !ReadTextFile( presetFile, xml ) )
+		{
+			SetStatus( "Could not import " + path + ": it uses the preset \"" + preset + "\", and " + presetFile + " cannot be found", true );
+			return false;
+		}
+	}
+	if( !read || !ImportResolumeXml( xml, imported, error, &compWidth, &compHeight ) )
 	{
 		SetStatus( "Could not import " + path + ( error.empty() ? "" : ": " + error ), true );
 		return false;

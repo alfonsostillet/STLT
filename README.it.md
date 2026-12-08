@@ -15,6 +15,10 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 
 > **Cercasi utenti Mac.** La versione per macOS viene compilata in automatico ma **non è mai stata provata su un Mac vero**. Se puoi provarla, ogni riscontro è molto gradito, anche solo "si apre" o "non si apre": [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues).
 
+## Le novità della 2.0.3
+
+- **I preset di Resolume**: un Advanced Output con un preset caricato in Resolume si importa di nuovo (*Import Resolume*), e lo segue anche STLT-CHASER 1.3.1 incluso. Con un preset caricato, Resolume scrive in `AdvancedOutput.xml` solo il nome del preset; ora STLT legge l'impostazione dal file del preset. Grazie a [fx1114](https://github.com/fx1114) per la segnalazione.
+
 ## Le novità della 2.0.2
 
 - **L'interruttore NIMS**: un pulsante **NIMS** accanto a LINK accende e spegne NIMS PRO LINK, come Ableton Link. Un layer non resta più bloccato mentre suona una traccia collegata: se ci lanci o fermi a mano una clip, NIMS si spegne da solo; premi di nuovo NIMS e ogni clip collegata torna al punto della sua traccia.
@@ -187,4 +191,4 @@ GPL-3.0: vedi [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.
 
 ## Su questa versione
 
-Questa è la versione 2.0.2: la 2.0 con un crash corretto, NIMS PRO LINK in anteprima con l'interruttore NIMS e Track Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).
+Questa è la versione 2.0.3: la 2.0 con un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e Track Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).

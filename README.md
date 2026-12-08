@@ -15,6 +15,10 @@ Switch between them with the two icons at the top right (or the Tab key). Each o
 
 > **Mac users wanted.** The macOS version builds automatically but **has never been tested on a real Mac**. If you can try it, any feedback is very welcome, even just "it opens" or "it doesn't": please [open an issue](https://github.com/alfonsostillet/STLT/issues).
 
+## New in 2.0.3
+
+- **Resolume presets**: an Advanced Output with a preset loaded in Resolume imports again (*Import Resolume*), and STLT-CHASER 1.3.1 inside follows it too. With a preset loaded, Resolume writes only the preset's name in `AdvancedOutput.xml`; STLT now reads the setup from the preset's file. Thanks to [fx1114](https://github.com/fx1114) for the report.
+
 ## New in 2.0.2
 
 - **The NIMS switch**: a **NIMS** button next to LINK turns NIMS PRO LINK on and off, like Ableton Link. A layer is no longer locked while a linked track plays: launch or stop a clip by hand on it and NIMS goes off by itself; press NIMS again and every linked clip comes back at its track's place.
@@ -187,4 +191,4 @@ GPL-3.0: see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES
 
 ## About this version
 
-This is version 2.0.2: version 2.0, with a crash fixed, NIMS PRO LINK in preview with its NIMS switch and Track Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
+This is version 2.0.3: version 2.0, with a crash fixed, Resolume's Advanced Output presets imported, NIMS PRO LINK in preview with its NIMS switch and Track Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.

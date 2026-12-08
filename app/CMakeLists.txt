@@ -3,9 +3,9 @@ cmake_minimum_required(VERSION 3.20)
 # STLT: a live video player built around HAP, dockable panels, FFGL and ISF effects, a timeline and slice mapping.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Oldest macOS the app runs on")
 
-project(STLT VERSION 2.0.2 LANGUAGES C CXX)
+project(STLT VERSION 2.0.3 LANGUAGES C CXX)
 # The version shown in the app and given to plugins (a release's tag without the v: 1.0.0).
-set(STLT_VERSION "2.0.2" CACHE STRING "The version the app reports")
+set(STLT_VERSION "2.0.3" CACHE STRING "The version the app reports")
 # Objective-C for Syphon and the macOS bits of the dependencies: enabled here, before any of them, or a
 # dependency enabling it in its own folder first would leave this one without the compile rules.
 if(APPLE)
@@ -214,6 +214,9 @@ endif()
 # NIMS PRO LINK end to end: packets, clocks, decks followed between packets, Traktor's posts, two programs on this computer.
 add_executable(nimslink_test tests/nimslink_test.cpp)
 target_link_libraries(nimslink_test PRIVATE stltvj-nimslink)
+if(WIN32)
+    target_link_libraries(nimslink_test PRIVATE winmm) # timeBeginPeriod
+endif()
 if(APPLE)
     # Timers and network as the transmitter has them: no App Nap (transmitter/KeepAwake.mm).
     target_sources(nimslink_test PRIVATE transmitter/KeepAwake.mm)

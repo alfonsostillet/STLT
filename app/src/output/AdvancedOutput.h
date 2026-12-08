@@ -221,6 +221,12 @@ std::string SaveChaserStage( const AdvancedOutputSetup& setup, int compWidth, in
 bool LoadAdvancedOutput( const std::string& json, AdvancedOutputSetup& setup, std::string& error );
 // Reads Resolume Arena/Avenue's AdvancedOutput.xml: screens, slices (input and output rectangles) and polygons.
 bool ImportResolumeXml( const std::string& xml, AdvancedOutputSetup& setup, std::string& error, int* compWidth = nullptr, int* compHeight = nullptr );
+// With a preset loaded, Arena may write in AdvancedOutput.xml only the preset's name (<ScreenSetup presetFile="Bunker">)
+// and keep the setup in the preset's file. The name, when the XML holds no setup of its own ("" otherwise); and the
+// preset's file from the AdvancedOutput.xml's path: .../Resolume Arena/Preferences/AdvancedOutput.xml ->
+// .../Resolume Arena/Presets/Advanced Output/Bunker.xml.
+std::string ResolumePresetReference( const std::string& xml );
+std::string ResolumePresetPath( const std::string& advancedOutputPath, const std::string& preset );
 
 // Geometry helpers.
 // Splits a simple polygon into triangles (indices into `points`, three per triangle).
