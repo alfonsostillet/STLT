@@ -256,6 +256,7 @@ add_library(stltvj-core STATIC
     src/gl/Program.cpp
     src/gl/Program.h
     src/render/ClipPlayer.cpp
+    src/render/ClipLoader.cpp
     src/render/ClipPlayer.h
     src/render/Compositor.cpp
     src/render/Compositor.h

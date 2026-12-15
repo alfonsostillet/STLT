@@ -241,6 +241,7 @@ bool App::Init( const LaunchOptions& launch )
 		}
 	}
 	registry = std::make_unique< EffectRegistry >();
+	clipLoader = std::make_unique< ClipLoader >();
 	RescanPlugins();
 	if( !options.isfFolder.empty() )
 		registry->Scan( { options.isfFolder } );
@@ -375,6 +376,7 @@ void App::Shutdown()
 	if( !options.fresh )
 		SaveOutputMode();
 	glfwMakeContextCurrent( window );
+	clipLoader.reset(); // waits for the clips being opened
 	audio.Stop();
 	outputs.Shutdown();
 	editOutputs.Shutdown();
@@ -686,6 +688,8 @@ void App::Launch( int row, int column, bool now, int onLayer, int fromDeck )
 		SetNimsActive( false );
 	Layer& l   = composition.layers[ layer ];
 	Clip& clip = *cell;
+	// Another launch on this layer wins over a clip still waiting to load for it.
+	resumes.erase( std::remove_if( resumes.begin(), resumes.end(), [ & ]( const Resume& r ) { return r.layer == layer; } ), resumes.end() );
 	if( shown )
 		Select( row, column );
 	if( !now && shown && composition.quantize != LaunchQuantize::Now && clip.Playable() )
@@ -701,6 +705,12 @@ void App::Launch( int row, int column, bool now, int onLayer, int fromDeck )
 	if( !clip.Playable() )
 	{
 		ClearLayer( layer );
+		// Still loading (a composition just opened): it plays as soon as it is ready.
+		if( clip.Loading() )
+		{
+			resumes.push_back( { clip.loadId, layer, deck, row, column } );
+			SetStatus( clip.name + " plays as soon as it is loaded" );
+		}
 		return;
 	}
 	// A clip plays on one layer at a time: elsewhere it stops.
@@ -925,6 +935,8 @@ void App::ClearLayer( int layer )
 {
 	if( layer < 0 || layer >= (int)composition.layers.size() )
 		return;
+	// A clip waiting to load to play here does not play any more.
+	resumes.erase( std::remove_if( resumes.begin(), resumes.end(), [ & ]( const Resume& r ) { return r.layer == layer; } ), resumes.end() );
 	// The VJ stopping a layer NIMS PRO LINK has: NIMS goes off, the layer stays empty.
 	if( !linkQuiet && composition.layers[ layer ].hand.Touched() )
 		SetNimsActive( false );
@@ -995,54 +1007,137 @@ bool App::OpenComposition( const std::string& path )
 	movePicked.clear();
 	RestoreEffects();
 	history.Reset( Snapshot() );
-	int failures = 0;
-	composition.ForEachClip( [ & ]( Clip& clip, int, int, int ) {
-		if( clip.path.empty() )
-			return;
-		clip.player = std::make_unique< ClipPlayer >();
-		if( clip.player->Open( clip.path ) )
-		{
-			compositor.MakeThumbnail( *clip.player );
-			clip.audio = AudioVoice::Open( clip.path, audio.SampleRate() );
-		}
-		else
-			failures++;
-	} );
-	// The clips that played when it was saved play again (from their start).
+	// The movies and their sounds open in the background, those on show first: the deck appears at once and its
+	// pictures come in one by one, while the program keeps running.
+	resumes.clear();
+	opening        = Opening{};
+	opening.path   = path;
+	opening.start  = glfwGetTime();
+	opening.active = true;
+	// First the clips that played when it was saved: they play again (from their start) once loaded, sources now.
 	for( int i = 0; i < (int)composition.layers.size(); ++i )
 	{
 		Layer& l = composition.layers[ i ];
 		if( l.active < 0 )
 			continue;
 		Clip* clip = composition.ActiveClip( i );
-		if( !clip || !clip->Playable() )
+		if( clip && clip->generator )
+			continue;
+		if( clip && !clip->path.empty() && !clip->Loading() )
 		{
-			l.active = l.activeRow = -1;
-			continue;
+			RequestClip( *clip );
+			opening.clips++;
+			resumes.push_back( { clip->loadId, i, l.activeDeck, l.activeRow, l.active } );
 		}
-		if( clip->generator )
-			continue;
-		clip->player->Activate();
-		clip->Restart();
-		clip->player->Update( clip->CurrentFrame(), clip->PlayDirection() );
+		l.active = l.activeRow = -1;
 	}
+	for( int pass = 0; pass < 2; ++pass )
+		composition.ForEachClip( [ & ]( Clip& clip, int d, int, int ) {
+			if( !clip.path.empty() && !clip.Loading() && ( d == composition.deck ) == ( pass == 0 ) )
+			{
+				RequestClip( clip );
+				opening.clips++;
+			}
+		} );
 	compositionPath = path;
-	int missing = 0;
 	auto countMissing = [ & ]( const EffectChain& chain ) {
 		for( const EffectSlot& slot : chain )
-			missing += slot.effect ? 0 : 1;
+			opening.failures += slot.effect ? 0 : 1;
 	};
 	countMissing( composition.effects );
 	for( const Layer& layer : composition.layers )
 		countMissing( layer.effects );
 	composition.ForEachClip( [ & ]( const Clip& clip, int, int, int ) {
 		countMissing( clip.effects );
-		missing += clip.IsGenerator() && !clip.generator ? 1 : 0;
+		opening.failures += clip.IsGenerator() && !clip.generator ? 1 : 0;
 	} );
-	if( missing )
-		failures += missing;
-	SetStatus( failures ? "Opened " + path + " (" + std::to_string( failures ) + " clips missing or unsupported)" : "Opened " + path, failures > 0 );
+	if( opening.clips == 0 )
+		TakeLoadedClips(); // nothing to wait for: the report now
+	else
+		SetStatus( "Opening " + path + ": loading " + std::to_string( opening.clips ) + " clips..." );
 	return true;
+}
+
+void App::RequestClip( Clip& clip, bool urgent, bool soundAlone )
+{
+	// An empty player meanwhile: the clip counts as prepared, and shows as loading rather than missing.
+	clip.player = std::make_unique< ClipPlayer >();
+	clip.audio.reset();
+	clip.loadId = clipLoader->Request( clip.path, audio.SampleRate(), urgent, soundAlone );
+}
+
+Clip* App::LoadingClip( uint64_t id )
+{
+	Clip* found = nullptr;
+	composition.ForEachClip( [ & ]( Clip& clip, int, int, int ) {
+		if( !found && clip.loadId == id )
+			found = &clip;
+	} );
+	for( TimelineTrack& track : composition.timeline.tracks )
+		for( TimelineClip& tc : track.clips )
+			if( !found && tc.clip.loadId == id )
+				found = &tc.clip;
+	return found;
+}
+
+void App::TakeLoadedClips()
+{
+	std::vector< ClipLoader::Result > results = clipLoader->Take();
+	for( ClipLoader::Result& result : results )
+	{
+		Clip* clip = LoadingClip( result.id );
+		if( !clip )
+			continue; // the clip is gone (deleted, another composition opened): what was opened goes too
+		clip->loadId = 0;
+		clip->player = std::move( result.player );
+		clip->audio  = std::move( result.audio );
+		bool ok      = clip->player->Error().empty();
+		if( ok )
+			compositor.MakeThumbnail( *clip->player, result.firstFrame );
+		if( opening.active )
+		{
+			opening.loaded++;
+			opening.failures += ok ? 0 : 1;
+			opening.workerSeconds += result.seconds;
+		}
+		// It played when the composition was saved: it plays again, unless its layer plays something else by now.
+		for( size_t r = 0; r < resumes.size(); ++r )
+		{
+			if( resumes[ r ].id != result.id )
+				continue;
+			Resume resume = resumes[ r ];
+			resumes.erase( resumes.begin() + (long)r );
+			if( resume.layer >= (int)composition.layers.size() || !clip->Playable() )
+				break;
+			Layer& l = composition.layers[ resume.layer ];
+			if( l.active >= 0 || composition.ClipIn( resume.deck, resume.row, resume.column ) != clip )
+				break;
+			l.active     = resume.column;
+			l.activeRow  = resume.row;
+			l.activeDeck = resume.deck;
+			if( composition.ActiveClip( resume.layer ) != clip )
+			{
+				l.active = l.activeRow = -1;
+				break;
+			}
+			clip->player->Activate();
+			clip->Restart();
+			clip->player->Update( clip->CurrentFrame(), clip->PlayDirection() );
+			break;
+		}
+	}
+	if( opening.active && !results.empty() && clipLoader->Pending() > 0 )
+		SetStatus( "Opening " + opening.path + ": " + std::to_string( std::min( opening.loaded, opening.clips ) ) + " of " + std::to_string( opening.clips ) + " clips loaded" );
+	if( opening.active && clipLoader->Pending() == 0 )
+	{
+		opening.active = false;
+		char took[ 64 ];
+		std::snprintf( took, sizeof took, " in %.1f s", glfwGetTime() - opening.start );
+		std::fprintf( stderr, "Opened %s: %d clips%s (%.1f s of opening work)\n", opening.path.c_str(), opening.clips, took, opening.workerSeconds );
+		const std::string& path = opening.path;
+		int failures            = opening.failures;
+		SetStatus( failures ? "Opened " + path + took + " (" + std::to_string( failures ) + " clips missing or unsupported)" : "Opened " + path + took, failures > 0 );
+	}
 }
 
 History::State App::Snapshot() const
@@ -1133,6 +1228,7 @@ void App::RestoreComposition( const std::string& text )
 				follow[ p ] = { d, l, c };
 		clip.player             = std::move( old->player );
 		clip.audio              = std::move( old->audio );
+		clip.loadId             = old->loadId;
 		clip.generatorThumbnail = std::move( old->generatorThumbnail );
 		clip.time               = old->time;
 		clip.bounceSign         = old->bounceSign;
@@ -1190,6 +1286,7 @@ void App::RestoreComposition( const std::string& text )
 				used.push_back( old );
 				clip.player             = std::move( old->player );
 				clip.audio              = std::move( old->audio );
+				clip.loadId             = old->loadId;
 				clip.generatorThumbnail = std::move( old->generatorThumbnail );
 				if( old->generator )
 				{
@@ -1214,14 +1311,7 @@ void App::RestoreComposition( const std::string& text )
 	RestoreEffects(); // creates the effects and generators that were not there
 	composition.ForEachClip( [ & ]( Clip& clip, int, int, int ) {
 		if( !clip.path.empty() && !clip.player )
-		{
-			clip.player = std::make_unique< ClipPlayer >();
-			if( clip.player->Open( clip.path ) )
-			{
-				compositor.MakeThumbnail( *clip.player );
-				clip.audio = AudioVoice::Open( clip.path, audio.SampleRate() );
-			}
-		}
+			RequestClip( clip );
 	} );
 }
 
@@ -2490,15 +2580,15 @@ void App::TimelineNextCue( int step )
 		TimelineCue( target );
 }
 
-void App::PrepareTimelineClip( TimelineClip& tc )
+void App::PrepareTimelineClip( TimelineClip& tc, bool later )
 {
 	if( tc.prepared )
 		return;
 	tc.prepared = true;
-	PrepareClip( tc.clip );
+	PrepareClip( tc.clip, later );
 }
 
-void App::PrepareClip( Clip& clip )
+void App::PrepareClip( Clip& clip, bool later )
 {
 	registry->Restore( clip.effects );
 	if( clip.IsGenerator() && !clip.generator )
@@ -2513,6 +2603,11 @@ void App::PrepareClip( Clip& clip )
 	if( !clip.path.empty() && !clip.player )
 	{
 		// A movie or still; a sound alone has no picture but plays on audio tracks.
+		if( later )
+		{
+			RequestClip( clip, false, true );
+			return;
+		}
 		clip.player = std::make_unique< ClipPlayer >();
 		if( clip.player->Open( clip.path ) )
 			compositor.MakeThumbnail( *clip.player );
@@ -2637,7 +2732,7 @@ void App::UpdateTimeline( double dt )
 	for( TimelineTrack& track : t.tracks )
 		for( TimelineClip& tc : track.clips )
 		{
-			PrepareTimelineClip( tc );
+			PrepareTimelineClip( tc, true ); // in the background: a whole timeline at once would stop the program
 			tc.Apply( t.position ); // keyframed opacity, position, scale, rotation, volume
 			Clip& clip = tc.clip;
 			if( !clip.Loaded() || track.audio )
@@ -2813,6 +2908,7 @@ void App::Frame()
 		startViewPending = -1;
 	}
 	workspaces.ApplyPending();
+	TakeLoadedClips();
 	double now = glfwGetTime();
 	if( prefsSaveAt > 0 && now >= prefsSaveAt )
 		SavePreferences();

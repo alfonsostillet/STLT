@@ -1,11 +1,14 @@
 // Tests for a clip's range (in and out points), cue points, BPM sync, beat animations, layer transitions and how
 // they are saved. Clips are opened without a GPU: ClipPlayer::Open only reads the file.
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 #include "Composition.h"
+#include "render/ClipLoader.h"
 #include "render/FrameClock.h"
 
 using namespace stltvj;
@@ -585,6 +588,54 @@ static void TestSavedPlaying()
 	CHECK( LoadComposition( SaveComposition( c, false ), undo, error ) && undo.layers[ 0 ].active == -1 );
 }
 
+// Clips opened in the background (a composition being opened): each comes back once, under the id it was given,
+// opened with its first frame decoded for the thumbnail, or with its error.
+static void TestLoader()
+{
+	ClipLoader loader( 2 );
+	std::vector< std::string > names = { "chunked_hapq.mov", "ramp_h264.mp4", "gray.jpg", "no_such_file.mov" };
+	std::vector< uint64_t > ids;
+	for( const std::string& name : names )
+		ids.push_back( loader.Request( std::string( FIXTURES_DIR ) + "/" + name, 0 ) );
+	uint64_t urgent = loader.Request( std::string( FIXTURES_DIR ) + "/green_hap.mov", 0, true );
+	std::vector< ClipLoader::Result > results;
+	auto until = std::chrono::steady_clock::now() + std::chrono::seconds( 20 );
+	while( loader.Pending() && std::chrono::steady_clock::now() < until )
+	{
+		for( ClipLoader::Result& r : loader.Take() )
+			results.push_back( std::move( r ) );
+		std::this_thread::sleep_for( std::chrono::milliseconds( 5 ) );
+	}
+	for( ClipLoader::Result& r : loader.Take() )
+		results.push_back( std::move( r ) );
+	CHECK( loader.Pending() == 0 );
+	CHECK( results.size() == names.size() + 1 );
+	auto find = [ & ]( uint64_t id ) -> ClipLoader::Result* {
+		for( ClipLoader::Result& r : results )
+			if( r.id == id )
+				return &r;
+		return nullptr;
+	};
+	for( size_t i = 0; i < ids.size(); ++i )
+	{
+		ClipLoader::Result* r = find( ids[ i ] );
+		CHECK( r && r->player );
+		if( !r || !r->player )
+			continue;
+		bool missing = names[ i ] == "no_such_file.mov";
+		CHECK( r->player->Error().empty() != missing );
+		CHECK( !r->audio ); // no sample rate: no sound
+		if( !missing )
+		{
+			CHECK( r->player->FrameCount() > 0 );
+			CHECK( r->firstFrame.size() == r->player->Layout().totalBytes );
+		}
+		else
+			CHECK( r->firstFrame.empty() );
+	}
+	CHECK( find( urgent ) && find( urgent )->player->Error().empty() );
+}
+
 int main()
 {
 	TestSavedPlaying();
@@ -599,6 +650,7 @@ int main()
 	TestKeyCurves();
 	TestFrameClock();
 	TestEvenFrames();
+	TestLoader();
 	if( failures )
 	{
 		std::fprintf( stderr, "%d check(s) failed\n", failures );

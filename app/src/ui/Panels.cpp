@@ -2190,9 +2190,11 @@ static void DrawDeck( App& app, bool layersPart )
 				else
 				{
 					GLuint thumbnail = clip.player ? clip.player->Thumbnail().Texture() : clip.generatorThumbnail ? clip.generatorThumbnail->Texture() : 0;
-					draw->AddRectFilled( pic0, pic1, clip.generator || thumbnail ? IM_COL32( 0, 0, 0, 255 ) : IM_COL32( 70, 30, 34, 255 ) );
+					draw->AddRectFilled( pic0, pic1, clip.generator || thumbnail || clip.Loading() ? IM_COL32( 0, 0, 0, 255 ) : IM_COL32( 70, 30, 34, 255 ) );
 					if( thumbnail )
 						draw->AddImage( TextureId( thumbnail ), pic0, pic1, ImVec2( 0, 1 ), ImVec2( 1, 0 ), IM_COL32( 255, 255, 255, hovered && !overName || playing ? 255 : 215 ) );
+					else if( clip.Loading() )
+						draw->AddText( ImVec2( pic0.x + Ui( 6 ), pic0.y + Ui( 4 ) ), theme::TextSoft, "Loading..." );
 					draw->AddRect( pic0, pic1, IM_COL32( 0, 0, 0, 255 ) );
 					ImU32 stripColour = playing ? theme::LiveStrip : hovered && overName ? theme::RaisedHover : theme::Raised;
 					draw->AddRectFilled( strip0, strip1, stripColour );
@@ -2215,9 +2217,9 @@ static void DrawDeck( App& app, bool layersPart )
 						rx -= TextBadge( draw, ImVec2( rx, pic0.y + Ui( 3 ) ), clip.trigger == TriggerStyle::Toggle ? "T" : "P", IM_COL32( 0, 0, 0, 190 ), IM_COL32_WHITE, 0, true ) + Ui( 3 );
 					if( clip.ignoreColumn )
 						TextBadge( draw, ImVec2( rx, pic0.y + Ui( 3 ) ), "NO COL", IM_COL32( 0, 0, 0, 190 ), theme::TextSoft, 0, true );
-					// The name; queued: a clock and the queue's colour; missing file: red.
+					// The name; queued: a clock and the queue's colour; missing file: red (not while it loads).
 					float nx = strip0.x + Ui( 5 );
-					ImU32 labelColour = !clip.Playable() ? theme::Error : queued ? theme::Queued : playing ? theme::Text : theme::TextSoft;
+					ImU32 labelColour = clip.Loading() ? theme::TextSoft : !clip.Playable() ? theme::Error : queued ? theme::Queued : playing ? theme::Text : theme::TextSoft;
 					if( queued )
 					{
 						float s = ImGui::GetTextLineHeight();
@@ -2235,7 +2237,7 @@ static void DrawDeck( App& app, bool layersPart )
 						draw->AddRect( ImVec2( pic0.x - Ui( 1 ), pic0.y - Ui( 1 ) ), ImVec2( pic1.x + Ui( 1 ), pic1.y + Ui( 1 ) ), theme::Accent, 0, 0, Ui( 2 ) );
 					}
 					if( hovered && !clip.Playable() && clip.player )
-						ImGui::SetTooltip( "%s\n%s", clip.path.c_str(), clip.player->Error().c_str() );
+						ImGui::SetTooltip( "%s\n%s", clip.path.c_str(), clip.Loading() ? "Loading..." : clip.player->Error().c_str() );
 					else if( hovered && clip.IsGenerator() && !clip.generator )
 						ImGui::SetTooltip( "Source not installed: %s", clip.generatorId.c_str() );
 					else if( hovered && ImGui::GetIO().KeyAlt )
@@ -2993,6 +2995,13 @@ void DrawClipPanel( App& app )
 			DrawEffectParams( *clip->generator );
 			ImGui::PopID();
 		}
+	}
+	else if( clip->Loading() )
+	{
+		ImGui::TextDisabled( "Loading..." );
+		ImGui::TextWrapped( "%s", clip->path.c_str() );
+		ImGui::End();
+		return;
 	}
 	else if( !clip->Loaded() )
 	{

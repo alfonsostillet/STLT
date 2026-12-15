@@ -51,6 +51,8 @@ public:
 	void RenderClipAlone( Clip& clip, Fbo& target, int compWidth, int compHeight, const FrameInfo& frame );
 	// Main context. Decodes the first frame of an inactive player into its thumbnail.
 	void MakeThumbnail( ClipPlayer& player );
+	// Main context. The same from a first frame a ClipLoader decoded: only an upload, no decoder.
+	void MakeThumbnail( ClipPlayer& player, const std::vector< uint8_t >& firstFrame );
 	// Main context. Renders a generator clip once into its thumbnail.
 	void MakeGeneratorThumbnail( Clip& clip, const FrameInfo& frame );
 
@@ -61,6 +63,7 @@ public:
 	Fbo* ApplyChain( EffectChain& chain, Fbo* source, Fbo* scratch, const FrameInfo& frame );
 
 private:
+	void DrawThumbnail( ClipPlayer& player );
 	struct Pair
 	{
 		Fbo a, b;

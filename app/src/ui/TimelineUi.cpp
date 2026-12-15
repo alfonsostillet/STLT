@@ -878,7 +878,7 @@ void Lanes( App& app, float height )
 			{
 				draw->PushClipRect( ImVec2( laneLeft, laneTop ), ImVec2( viewRight, viewBottom ), true );
 				ImU32 body = track.audio ? IM_COL32( 46, 92, 64, 255 ) : IM_COL32( 52, 70, 96, 255 );
-				if( !tc.clip.Loaded() && !tc.clip.generator && !tc.clip.audio )
+				if( !tc.clip.Loaded() && !tc.clip.generator && !tc.clip.audio && !tc.clip.Loading() )
 					body = IM_COL32( 110, 40, 44, 255 ); // missing media
 				draw->AddRectFilled( a, b, dragged && !state.copy ? ( body & 0x00FFFFFF ) | 0x60000000 : body, Ui( 3 ) );
 				// The picture at its start, and the name.

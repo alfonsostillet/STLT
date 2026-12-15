@@ -673,6 +673,19 @@ void Compositor::RenderClipAlone( Clip& clip, Fbo& target, int compWidth, int co
 	DrawClipInto( clip, target, frame, compWidth, compHeight, true );
 }
 
+void Compositor::DrawThumbnail( ClipPlayer& player )
+{
+	if( !player.Thumbnail().Ensure( 160, 90 ) )
+		return;
+	player.Thumbnail().Bind();
+	glClearColor( 0, 0, 0, 1 );
+	glClear( GL_COLOR_BUFFER_BIT );
+	float transform[ 9 ];
+	PlaceClip( transform, (float)player.Width(), (float)player.Height(), 160, 90, FitMode::Fit, 1, 0, 0, 0 );
+	DrawClip( player, transform, 1.0f );
+	glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+}
+
 void Compositor::MakeThumbnail( ClipPlayer& player )
 {
 	bool wasActive = player.Active();
@@ -680,18 +693,21 @@ void Compositor::MakeThumbnail( ClipPlayer& player )
 		return;
 	if( !player.HasFrame() )
 		player.ShowNow( 0 );
-	if( player.Thumbnail().Ensure( 160, 90 ) )
-	{
-		player.Thumbnail().Bind();
-		glClearColor( 0, 0, 0, 1 );
-		glClear( GL_COLOR_BUFFER_BIT );
-		float transform[ 9 ];
-		PlaceClip( transform, (float)player.Width(), (float)player.Height(), 160, 90, FitMode::Fit, 1, 0, 0, 0 );
-		DrawClip( player, transform, 1.0f );
-		glBindFramebuffer( GL_FRAMEBUFFER, 0 );
-	}
+	DrawThumbnail( player );
 	if( !wasActive )
 		player.Deactivate();
+}
+
+void Compositor::MakeThumbnail( ClipPlayer& player, const std::vector< uint8_t >& firstFrame )
+{
+	// Playing already, or no picture decoded ahead: the player's own way (it decodes the frame here).
+	if( player.Active() || firstFrame.size() != player.Layout().totalBytes || !player.ShowPixels( firstFrame.data() ) )
+	{
+		MakeThumbnail( player );
+		return;
+	}
+	DrawThumbnail( player );
+	player.ReleasePixels();
 }
 
 void Compositor::MakeGeneratorThumbnail( Clip& clip, const FrameInfo& frame )
