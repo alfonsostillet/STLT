@@ -1,6 +1,7 @@
 name: macOS diagnose
 
-# Temporary: runs the published macOS release on a real Mac (Apple Silicon runner) to find out why it does not work.
+# Temporary: STLT on a Mac runner, with screenshots. GitHub's Mac runners have no GPU, so this build lets GLFW take
+# Apple's software OpenGL (it otherwise asks for a hardware renderer only); the published app is not changed.
 on:
   push:
     branches: [claude/magical-edison-zh952a]
@@ -11,51 +12,62 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
-      - name: Download the release as a user would
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          sw_vers; uname -m
-          gh release download v2.0.3 -p 'STLT-v2.0.3-macos.zip' -D dl
-          cd dl && ditto -x -k STLT-v2.0.3-macos.zip . && ls -la
+      - name: Cache FFmpeg
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/build-ffmpeg.sh') }}
 
-      - name: Signature and Gatekeeper
+      - name: Build FFmpeg
         run: |
-          APP=dl/STLT.app
-          codesign -dv --verbose=4 "$APP" 2>&1 || true
-          codesign --verify --deep --strict --verbose=4 "$APP" 2>&1 || true
-          # As if downloaded with a browser:
-          cp -R "$APP" /tmp/STLT-q.app
-          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" /tmp/STLT-q.app
-          spctl -a -vvv -t exec /tmp/STLT-q.app 2>&1 || true
-          spctl -a -vvv -t exec "$APP" 2>&1 || true
+          if [ ! -f "$HOME/ffmpeg/lib/libavcodec.a" ]; then
+            FFMPEG_BUILD_DIR="$RUNNER_TEMP/ffmpeg-src" sh app/scripts/build-ffmpeg.sh "$HOME/ffmpeg"
+          fi
 
-      - name: Linked libraries
+      - name: Build (GLFW allowed onto the software renderer)
         run: |
-          BIN=dl/STLT.app/Contents/MacOS/*
-          ls -la dl/STLT.app/Contents/MacOS
-          file $BIN
-          otool -L $BIN
-          otool -l $BIN | grep -A3 -E "LC_BUILD_VERSION|LC_VERSION_MIN" || true
-          ls dl/STLT.app/Contents/Resources | head
+          cmake -S app -B app/build -DCMAKE_BUILD_TYPE=Release -DFFMPEG_ROOT=$HOME/ffmpeg
+          NSGL=app/build/_deps/glfw-src/src/nsgl_context.m
+          grep -n "NSOpenGLPFAAccelerated" "$NSGL"
+          sed -i '' 's/ADD_ATTRIB(NSOpenGLPFAAccelerated);/\/\* CI: no GPU \*\//' "$NSGL"
+          ! grep -n "ADD_ATTRIB(NSOpenGLPFAAccelerated)" "$NSGL"
+          cmake --build app/build --config Release --parallel
 
-      - name: Start it plainly for 20 s
+      - name: Build the STLT-CHASER effects
         run: |
-          BIN=$(ls dl/STLT.app/Contents/MacOS/* | head -1)
-          export HOME=$(mktemp -d)
-          ( "$BIN" > out.txt 2>&1 & echo $! > pid ); sleep 20
-          if kill -0 $(cat pid) 2>/dev/null; then echo "STILL RUNNING after 20 s"; kill $(cat pid); else echo "EXITED early"; fi
-          cat out.txt | tail -100
-          ls ~/Library/Logs/DiagnosticReports 2>/dev/null; ls /Library/Logs/DiagnosticReports 2>/dev/null | tail
-          for f in ~/Library/Logs/DiagnosticReports/STLT* /Library/Logs/DiagnosticReports/STLT*; do [ -f "$f" ] && head -120 "$f"; done || true
+          cmake -S chaser/plugin -B chaser/plugin/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build chaser/plugin/build --config Release --parallel
+          cmake --install chaser/plugin/build --prefix chaser/plugin/dist --config Release
+          mkdir -p app/build/STLT.app/Contents/Resources/plugins
+          cp -R chaser/plugin/dist/*.bundle app/build/STLT.app/Contents/Resources/plugins/
+
+      - name: Screenshots
+        run: |
+          BIN=app/build/STLT.app/Contents/MacOS/STLT
+          F=$PWD/app/tests/fixtures
+          mkdir -p shots
+          export STLTVJ_NO_AUDIO=1
+          run() { name=$1; shift; H=$(mktemp -d); HOME=$H "$BIN" --fresh "$@" 2>&1 | tail -20 || true; }
+          CLIPS="--clip 1,1,$F/dxv_ycg6.mov --clip 2,1,$F/green_hap.mov --place 1,2,$F/ramp_h264.mp4 --place 2,2,$F/alpha_hap.mov --place 3,1,$F/still_rgba.png --place 3,2,$F/gray.jpg"
+          run ui --size 1600x900 $CLIPS --capture "$PWD/shots/stlt-macos-grid.bmp" --frames 90
+          run comp $CLIPS --capture "$PWD/shots/stlt-macos-composition.bmp" --capture-composition --frames 90
+          run fx --size 1600x900 --clip 1,1,$F/dxv_ycg6.mov --fx "comp=isf:Color Invert" --capture "$PWD/shots/stlt-macos-isf.bmp" --frames 90
+          for f in shots/*.bmp; do sips -s format png "$f" --out "${f%.bmp}.png" >/dev/null && rm "$f"; done
+          # The whole screen while it runs, as a person would see it.
+          H=$(mktemp -d); HOME=$H "$BIN" --fresh $CLIPS > shots/run.log 2>&1 & PID=$!
+          sleep 25
+          screencapture -x shots/stlt-macos-desktop.png || echo "screencapture failed"
+          kill $PID || true
+          ls -l shots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stlt-macos-screenshots
+          path: shots/
 
       - name: Smoke test
-        run: |
-          BIN=$(ls dl/STLT.app/Contents/MacOS/* | head -1)
-          python3 app/tests/smoke.py "$BIN" app/tests/fixtures
-
-      - name: Crash reports
-        if: always()
-        run: |
-          for f in ~/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "== $f"; head -150 "$f"; }; done || true
+        run: python3 app/tests/smoke.py app/build/STLT.app/Contents/MacOS/STLT app/tests/fixtures
