@@ -1,0 +1,61 @@
+name: macOS diagnose
+
+# Temporary: runs the published macOS release on a real Mac (Apple Silicon runner) to find out why it does not work.
+on:
+  push:
+    branches: [claude/magical-edison-zh952a]
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the release as a user would
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sw_vers; uname -m
+          gh release download v2.0.3 -p 'STLT-v2.0.3-macos.zip' -D dl
+          cd dl && ditto -x -k STLT-v2.0.3-macos.zip . && ls -la
+
+      - name: Signature and Gatekeeper
+        run: |
+          APP=dl/STLT.app
+          codesign -dv --verbose=4 "$APP" 2>&1 || true
+          codesign --verify --deep --strict --verbose=4 "$APP" 2>&1 || true
+          # As if downloaded with a browser:
+          cp -R "$APP" /tmp/STLT-q.app
+          xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" /tmp/STLT-q.app
+          spctl -a -vvv -t exec /tmp/STLT-q.app 2>&1 || true
+          spctl -a -vvv -t exec "$APP" 2>&1 || true
+
+      - name: Linked libraries
+        run: |
+          BIN=dl/STLT.app/Contents/MacOS/*
+          ls -la dl/STLT.app/Contents/MacOS
+          file $BIN
+          otool -L $BIN
+          otool -l $BIN | grep -A3 -E "LC_BUILD_VERSION|LC_VERSION_MIN" || true
+          ls dl/STLT.app/Contents/Resources | head
+
+      - name: Start it plainly for 20 s
+        run: |
+          BIN=$(ls dl/STLT.app/Contents/MacOS/* | head -1)
+          export HOME=$(mktemp -d)
+          ( "$BIN" > out.txt 2>&1 & echo $! > pid ); sleep 20
+          if kill -0 $(cat pid) 2>/dev/null; then echo "STILL RUNNING after 20 s"; kill $(cat pid); else echo "EXITED early"; fi
+          cat out.txt | tail -100
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null; ls /Library/Logs/DiagnosticReports 2>/dev/null | tail
+          for f in ~/Library/Logs/DiagnosticReports/STLT* /Library/Logs/DiagnosticReports/STLT*; do [ -f "$f" ] && head -120 "$f"; done || true
+
+      - name: Smoke test
+        run: |
+          BIN=$(ls dl/STLT.app/Contents/MacOS/* | head -1)
+          python3 app/tests/smoke.py "$BIN" app/tests/fixtures
+
+      - name: Crash reports
+        if: always()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/*.ips /Library/Logs/DiagnosticReports/*.ips; do [ -f "$f" ] && { echo "== $f"; head -150 "$f"; }; done || true
