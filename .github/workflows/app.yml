@@ -28,7 +28,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -42,7 +42,7 @@ jobs:
       # macOS links a small static FFmpeg built from source; it only changes with the script, so it is cached.
       - name: Cache FFmpeg
         if: runner.os == 'macOS'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/ffmpeg
           key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/build-ffmpeg.sh') }}
@@ -86,7 +86,7 @@ jobs:
             nm -gU -arch arm64 "$binary" | grep -q " _plugMain$" || { echo "::error::$bundle does not export plugMain"; exit 1; }
           done
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -191,13 +191,13 @@ jobs:
           sudo apt-get install -y xvfb
           xvfb-run -a -s "-screen 0 1920x1080x24" python3 app/tests/smoke.py package/STLT/stlt app/tests/fixtures
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: STLT-${{ matrix.artifact }}
           path: STLT-${{ matrix.artifact }}.*
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: runner.os != 'Linux'
         with:
           name: NIMSProLink-${{ matrix.artifact }}
@@ -212,7 +212,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build with AddressSanitizer
         run: |
@@ -237,9 +237,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
@@ -255,7 +255,7 @@ jobs:
           if [ -f artifacts/NIMSProLink-macos.zip ]; then mv artifacts/NIMSProLink-macos.zip "release/NIMSProLink-$V-macos.zip"; fi
           ls -l release
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}
