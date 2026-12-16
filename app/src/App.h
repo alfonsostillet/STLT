@@ -52,6 +52,7 @@ struct LaunchOptions
 	std::vector< EffectArg > effects; // --fx scope=effect-id
 	std::vector< std::pair< int, int > > launches; // --launch layer,column: clips of the restored session
 	bool fresh = false;               // ignore the last session
+	std::string composition;          // a composition to open at start (instead of the last session)
 	bool listEffects = false;         // print the effect ids and plugin problems at start
 	bool checkIsf    = false;         // --check-isf [FOLDER]: build and run every ISF shader found, then quit
 	std::string isfFolder;            // and those in this folder too

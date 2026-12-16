@@ -2,16 +2,45 @@
 //   STLT [--fresh] [--clip LAYER,COLUMN,PATH]... [--source LAYER,COLUMN,EFFECT-ID]...
 //           [--fx comp|layer:L|clip:L,C=EFFECT-ID]... [--launch LAYER,COLUMN]... [--list-effects] [--check-isf [FOLDER]]
 //           [--output-setup FILE.json|AdvancedOutput.xml] [--advanced-output input|output] [--osc PORT]
-//           [--size WxH] [--capture FILE.bmp [--frames N]]
+//           [--size WxH] [--capture FILE.bmp [--frames N]] [COMPOSITION.stltvj]
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 #include "App.h"
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <shellapi.h>
+#endif
 
 int main( int argc, char** argv )
 {
+#ifdef _WIN32
+	// The arguments in UTF-8: Windows gives main them in the local code page, which mangles a file name with
+	// letters outside it (a project double-clicked in Explorer).
+	std::vector< std::string > wide;
+	std::vector< char* > utf8;
+	if( LPWSTR* list = CommandLineToArgvW( GetCommandLineW(), &argc ) )
+	{
+		for( int i = 0; i < argc; ++i )
+		{
+			int bytes = WideCharToMultiByte( CP_UTF8, 0, list[ i ], -1, nullptr, 0, nullptr, nullptr );
+			std::string arg( bytes > 0 ? bytes - 1 : 0, '\0' );
+			if( bytes > 1 )
+				WideCharToMultiByte( CP_UTF8, 0, list[ i ], -1, arg.data(), bytes, nullptr, nullptr );
+			wide.push_back( std::move( arg ) );
+		}
+		LocalFree( list );
+		for( std::string& arg : wide )
+			utf8.push_back( arg.data() );
+		utf8.push_back( nullptr );
+		argv = utf8.data();
+	}
+#endif
 	stltvj::LaunchOptions options;
 	for( int i = 1; i < argc; ++i )
 	{
@@ -96,6 +125,8 @@ int main( int argc, char** argv )
 			else
 				options.effects.push_back( { value.substr( 0, equals ), value.substr( equals + 1 ) } );
 		}
+		else if( !arg.empty() && arg[ 0 ] != '-' && options.composition.empty() )
+			options.composition = arg; // a composition to open (a .stltvj double-clicked in Explorer or Finder)
 		else
 			std::fprintf( stderr, "Unknown argument %s\n", arg.c_str() );
 	}

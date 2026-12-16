@@ -159,7 +159,7 @@ Tutto il resto, dalle scorciatoie agli indirizzi OSC fino alla conversione delle
 
 Scarica il file per il tuo sistema dall'**[ultima release](https://github.com/alfonsostillet/STLT/releases/latest)**. I programmi non sono firmati, quindi la prima volta il sistema può avvisarti.
 
-- **Windows**: estrai tutta la cartella e avvia `STLT.exe`. Se Windows ti avvisa, scegli *Ulteriori informazioni → Esegui comunque*.
+- **Windows**: avvia `STLT-…-windows-setup.exe`. Installa STLT solo per te senza chiedere un amministratore (o per tutti, se scegli così), lo mette nel menu Start, apre le composizioni `.stltvj` con un doppio clic e si toglie da *Impostazioni → App*. Se Windows ti avvisa, scegli *Ulteriori informazioni → Esegui comunque*. Preferisci senza installer? `STLT-…-windows.zip` è lo stesso programma: estrai tutta la cartella e avvia `STLT.exe`.
 - **macOS** (Apple Silicon, per ora non provato): estrai e sposta `STLT.app` dove vuoi. La prima volta aprila col tasto destro → *Apri*, oppure da *Impostazioni di Sistema → Privacy e sicurezza → Apri comunque*.
 - **Linux** (compilato su Ubuntu 24.04): estrai e avvia `stlt`. Usa le librerie FFmpeg, GLEW e GTK 3 del sistema.
 - **Trasmettitore NIMS PRO LINK**, per il computer del DJ (Windows o macOS): `NIMSProLink-…-windows.zip` contiene `NIMSProLink.exe`, e `NIMSProLink-…-macos.zip` contiene `NIMS PRO LINK.app`.

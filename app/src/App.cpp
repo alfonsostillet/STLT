@@ -256,9 +256,11 @@ bool App::Init( const LaunchOptions& launch )
 	browserDirectory = HomeDirectory();
 	composition      = Composition::MakeDefault();
 	std::string last = ( fs::u8path( configDir ) / "last-session.stltvj" ).u8string();
-	if( !options.fresh && prefs.reopenLastSession && fs::exists( fs::u8path( last ) ) )
+	if( options.composition.empty() && !options.fresh && prefs.reopenLastSession && fs::exists( fs::u8path( last ) ) )
 		OpenComposition( last );
 	compositionPath.clear(); // the session file is not the user's own composition
+	if( !options.composition.empty() )
+		OpenComposition( fs::absolute( fs::u8path( options.composition ) ).u8string() );
 	std::string outputText, outputError;
 	if( options.fresh || !ReadTextFile( ( fs::u8path( configDir ) / "advanced-output.json" ).u8string(), outputText )
 	    || !LoadOutputSetups( outputText, advancedOutput, timelineOutput, composition.width, composition.height, outputError ) )

@@ -159,7 +159,7 @@ Everything else, from shortcuts and OSC addresses to converting clips to HAP, is
 
 Get the file for your system from the **[latest release](https://github.com/alfonsostillet/STLT/releases/latest)**. The programs are not signed, so your system may warn you the first time.
 
-- **Windows**: extract the whole folder and start `STLT.exe`. If Windows warns you, choose *More info → Run anyway*.
+- **Windows**: run `STLT-…-windows-setup.exe`. It installs STLT for you alone without asking for an administrator (or for everyone, if you choose), adds it to the Start menu, opens `.stltvj` compositions with a double-click, and is removed from *Settings → Apps*. If Windows warns you, choose *More info → Run anyway*. Prefer no installer? `STLT-…-windows.zip` is the same program: extract the whole folder and start `STLT.exe`.
 - **macOS** (Apple Silicon, untested so far): extract it and move `STLT.app` wherever you like. The first time, right-click it and choose *Open*, or use *System Settings → Privacy & Security → Open Anyway*.
 - **Linux** (built on Ubuntu 24.04): extract it and start `stlt`. It uses the system's FFmpeg, GLEW and GTK 3 libraries.
 - **NIMS PRO LINK transmitter**, for the DJ's computer (Windows or macOS): `NIMSProLink-…-windows.zip` holds `NIMSProLink.exe`, and `NIMSProLink-…-macos.zip` holds `NIMS PRO LINK.app`.
