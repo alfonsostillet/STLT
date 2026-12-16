@@ -605,7 +605,7 @@ void DrawLists( App& app, AdvancedOutputSetup& setup )
 		stage.index    = (int)st.surfaces.size() - 1;
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "A flat rectangle: a façade, a screen, a wall, a floor" );
+		Tip( "A flat rectangle: a façade, a screen, a wall, a floor" );
 	ImGui::SameLine();
 	if( ImGui::Button( "+ Block" ) )
 	{
@@ -620,7 +620,7 @@ void DrawLists( App& app, AdvancedOutputSetup& setup )
 		stage.index    = (int)st.surfaces.size() - 1;
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "A box: a cube, a column, a stage riser; its six faces catch the light" );
+		Tip( "A box: a cube, a column, a stage riser; its six faces catch the light" );
 	ImGui::BeginDisabled();
 	ImGui::TextWrapped( "Import a 3D model (LiDAR): next" );
 	ImGui::EndDisabled();
@@ -916,7 +916,7 @@ void DrawProjectorProps( App& app, AdvancedOutputSetup& setup, int index )
 			p.throwMax = std::clamp( range[ 1 ], p.throwMin, 20.0f );
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The throw ratios of the lens's zoom, shortest and longest (the same twice: a fixed lens)" );
+			Tip( "The throw ratios of the lens's zoom, shortest and longest (the same twice: a fixed lens)" );
 		Row( "Lens shift" );
 		float shift[ 2 ] = { p.shiftX * 100, p.shiftY * 100 };
 		if( ImGui::DragFloat2( "##shift", shift, 0.5f, -200, 200, "%.0f %%" ) )
@@ -925,7 +925,7 @@ void DrawProjectorProps( App& app, AdvancedOutputSetup& setup, int index )
 			p.shiftY = shift[ 1 ] / 100;
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Sideways and up, in picture widths and heights (+15 %%: the picture rises by 15 %% of its height)" );
+			Tip( "Sideways and up, in picture widths and heights (+15 %%: the picture rises by 15 %% of its height)" );
 		Row( "Brightness" );
 		ImGui::DragFloat( "##lumens", &p.lumens, 100, 0, 200000, "%.0f lm" );
 		ImGui::EndTable();
@@ -992,7 +992,7 @@ void DrawProjectorProps( App& app, AdvancedOutputSetup& setup, int index )
 			ImGui::EndCombo();
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The screen of step 1 this projector shows: its picture is what the projector sends out" );
+			Tip( "The screen of step 1 this projector shows: its picture is what the projector sends out" );
 	}
 	// Its screen's slices, one per surface it lights, already in perspective from where it stands.
 	{
@@ -1010,7 +1010,7 @@ void DrawProjectorProps( App& app, AdvancedOutputSetup& setup, int index )
 		}
 		ImGui::EndDisabled();
 		if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
-			ImGui::SetTooltip( lit.empty() ? "It lights nothing yet" : "A slice of its screen for each surface it lights, already in perspective from where it stands: on site "
+			Tip( lit.empty() ? "It lights nothing yet" : "A slice of its screen for each surface it lights, already in perspective from where it stands: on site "
 			                                                           "only the fine tuning is left (2 Map)" );
 		if( ImGui::BeginPopup( "##replaceSlices" ) )
 		{
@@ -1103,7 +1103,7 @@ void DrawViewBar( const Stage& st )
 		ImGui::EndCombo();
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Brightness: red under about 100 lux, green from 500. Sharpness: red under about 40 pixels per metre, green from 150." );
+		Tip( "Brightness: red under about 100 lux, green from 500. Sharpness: red under about 40 pixels per metre, green from 150." );
 }
 }
 
@@ -1166,7 +1166,7 @@ void DrawStageStep( App& app, AdvancedOutputSetup& setup, float height )
 	if( ImGui::Button( stage.detached ? "Back in here" : "Detach the view" ) )
 		stage.detached = !stage.detached;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "The 3D view in a window of its own, to put large on another display" );
+		Tip( "The 3D view in a window of its own, to put large on another display" );
 	ImVec2 avail = ImGui::GetContentRegionAvail();
 	if( stage.detached )
 	{

@@ -362,7 +362,7 @@ static void DrawOutputModeItems( App& app )
 	if( ImGui::MenuItem( "Off", nullptr, app.outputMode == OutputMode::Off ) )
 		app.SetOutputMode( OutputMode::Off );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Nothing on the displays (sharing below goes on)" );
+		Tip( "Nothing on the displays (sharing below goes on)" );
 
 	ImGui::Separator();
 	header( "Fullscreen" );
@@ -377,7 +377,7 @@ static void DrawOutputModeItems( App& app )
 			glfwGetWindowPos( app.window, &wx, &wy );
 			glfwGetWindowSize( app.window, &ww, &wh );
 			if( wx + ww / 2 >= d.x && wx + ww / 2 < d.x + d.width && wy + wh / 2 >= d.y && wy + wh / 2 < d.y + d.height )
-				ImGui::SetTooltip( "STLT is on this display: the output would cover it (Escape on the output closes it)" );
+				Tip( "STLT is on this display: the output would cover it (Escape on the output closes it)" );
 		}
 		ImGui::PopID();
 	}
@@ -397,16 +397,16 @@ static void DrawOutputModeItems( App& app )
 	if( ImGui::MenuItem( "Advanced", nullptr, app.outputMode == OutputMode::Advanced ) )
 		app.ToggleAdvancedOutput();
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( app.outputMode == OutputMode::Advanced ? "Advanced is on: choose it again to go back to the output before it"
+		Tip( app.outputMode == OutputMode::Advanced ? "Advanced is on: choose it again to go back to the output before it"
 		                                                          : "Show the Advanced Output's screens (slices, warps, masks)" );
 	if( ImGui::MenuItem( "Advanced Output Settings...", "Ctrl+Shift+A", app.panels.advancedOutput ) )
 		app.panels.advancedOutput = true;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Opens the Advanced Output editor: screens, slices, warps, masks.\nWhat is on show stays as it is." );
+		Tip( "Opens the Advanced Output editor: screens, slices, warps, masks.\nWhat is on show stays as it is." );
 	if( ImGui::MenuItem( "Chaser..." ) )
 		app.OpenChaser();
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Opens STLT-CHASER on the Advanced Output's slices: draw step sequences there, then play them with the\n"
+		Tip( "Opens STLT-CHASER on the Advanced Output's slices: draw step sequences there, then play them with the\n"
 		                   "STLT-CHASER, STLT-WIPER and STLT-OUTLINER effects (Effects panel) on the composition, a layer or a clip" );
 
 	ImGui::Separator();
@@ -417,18 +417,18 @@ static void DrawOutputModeItems( App& app )
 		if( ImGui::MenuItem( text.c_str(), nullptr, app.shareCompositionLocal ) )
 			app.SetCompositionSharing( app.shareCompositionNdi, !app.shareCompositionLocal );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The composition to other programs on this computer, whatever the output mode" );
+			Tip( "The composition to other programs on this computer, whatever the output mode" );
 	}
 	if( ImGui::MenuItem( "Network streaming (NDI)", nullptr, app.shareCompositionNdi ) )
 		app.SetCompositionSharing( !app.shareCompositionNdi, app.shareCompositionLocal );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "The composition over the network, as the NDI source \"STLT Composition\", whatever the output mode" );
+		Tip( "The composition over the network, as the NDI source \"STLT Composition\", whatever the output mode" );
 
 	ImGui::Separator();
 	if( ImGui::MenuItem( "Identify Displays" ) )
 		app.identifyUntil = glfwGetTime() + 4;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Shows each display's number, name and size on it for a few seconds" );
+		Tip( "Shows each display's number, name and size on it for a few seconds" );
 #if defined( _WIN32 ) || defined( __APPLE__ )
 	if( ImGui::MenuItem( "System Display Settings..." ) && !OpenSystemDisplaySettings() )
 		app.SetStatus( "Could not open the system's display settings", true );
@@ -437,11 +437,11 @@ static void DrawOutputModeItems( App& app )
 	if( ImGui::MenuItem( "Show Test Card", nullptr, app.testCard ) )
 		app.testCard = !app.testCard;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Every output draws its slices as numbered grids, to line up projectors and LED walls" );
+		Tip( "Every output draws its slices as numbered grids, to line up projectors and LED walls" );
 	if( ImGui::MenuItem( "Snapshot" ) )
 		app.TakeSnapshot();
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Saves the composition as a picture (PNG) in Documents/STLT/Snapshots" );
+		Tip( "Saves the composition as a picture (PNG) in Documents/STLT/Snapshots" );
 }
 
 // Output > Identify Displays: each display's number, name, size and rate on it, for a few seconds.
@@ -590,7 +590,7 @@ static void DrawClipMenu( App& app )
 		ImGui::EndMenu();
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Every clip of every deck, and the timeline's. New clips: Edit > Preferences > Defaults." );
+		Tip( "Every clip of every deck, and the timeline's. New clips: Edit > Preferences > Defaults." );
 }
 
 void DrawMainMenu( App& app )
@@ -729,7 +729,7 @@ void DrawMainMenu( App& app )
 			if( ImGui::MenuItem( "Move Clips", nullptr, app.moveMode ) )
 				app.SetMoveMode( !app.moveMode );
 			if( ImGui::IsItemHovered() )
-				ImGui::SetTooltip( "Pick clips in the deck (click, Ins, or drag a box), then drag them, or use the arrows, to move them together" );
+				Tip( "Pick clips in the deck (click, Ins, or drag a box), then drag them, or use the arrows, to move them together" );
 			ImGui::Separator();
 			if( ImGui::MenuItem( "Pick All Clips" ) )
 			{
@@ -759,6 +759,12 @@ void DrawMainMenu( App& app )
 			ImGui::MenuItem( panel::Control, nullptr, &p.control );
 			ImGui::MenuItem( panel::Traktor, nullptr, &p.traktor );
 			ImGui::MenuItem( panel::TrackLinks, nullptr, &p.trackLinks );
+			ImGui::Separator();
+			if( ImGui::MenuItem( "Mouse Tips", nullptr, app.prefs.showTips ) )
+			{
+				app.prefs.showTips = !app.prefs.showTips;
+				app.SavePreferences();
+			}
 			ImGui::MenuItem( panel::AdvancedOutput, nullptr, &p.advancedOutput );
 			ImGui::Separator();
 			// The size of the whole interface: smaller on a small laptop, bigger on a large monitor.
@@ -969,7 +975,7 @@ void DrawToolbar( App& app )
 		if( IconButton( "##play", comp.paused ? Icon::Play : Icon::Pause, comp.paused ) )
 			comp.paused = !comp.paused;
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( comp.paused ? "Resume (Space)" : "Pause everything (Space)" );
+			Tip( comp.paused ? "Resume (Space)" : "Pause everything (Space)" );
 		MapTarget( app, "/composition/pause" );
 		ImGui::SameLine( 0, Ui( 4 ) );
 		if( IconButton( "##stop", Icon::Stop ) )
@@ -979,7 +985,7 @@ void DrawToolbar( App& app )
 			comp.activeColumn = -1;
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Clear every layer" );
+			Tip( "Clear every layer" );
 		MapTarget( app, "/composition/stop" );
 	}
 	// Space alone pauses (with a modifier it is free for the user's shortcuts). The arrows: left and right launch the
@@ -1046,7 +1052,7 @@ void DrawToolbar( App& app )
 			comp.bpm = bpm;
 		ImGui::PopFont();
 		if( ImGui::IsItemHovered() && !ImGui::IsItemActive() )
-			ImGui::SetTooltip( "Drag, or double-click to type" );
+			Tip( "Drag, or double-click to type" );
 		MapTarget( app, "/composition/tempocontroller/tempo" );
 		ImGui::SameLine( 0, Ui( 4 ) );
 		if( ImGui::Button( "/2" ) )
@@ -1070,7 +1076,7 @@ void DrawToolbar( App& app )
 		if( ImGui::Button( "Resync" ) )
 			app.ResyncBeat();
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Start the beat over: the next beat begins now" );
+			Tip( "Start the beat over: the next beat begins now" );
 		MapTarget( app, "/composition/tempocontroller/resync" );
 		{
 			// The four beats of the bar, the current one lit and fading towards the next.
@@ -1127,7 +1133,7 @@ void DrawToolbar( App& app )
 				if( on )
 					ImGui::PopStyleColor( 2 );
 				if( ImGui::IsItemHovered() )
-					ImGui::SetTooltip( "Ableton Link: the tempo and beat shared with other apps on this network (Ableton Live, "
+					Tip( "Ableton Link: the tempo and beat shared with other apps on this network (Ableton Live, "
 					                   "DJ software, other VJ apps).\n%s",
 					                   on ? sync.Status().c_str() : "Off" );
 			}
@@ -1141,7 +1147,7 @@ void DrawToolbar( App& app )
 				ImGui::PopFont();
 				ImGui::PopStyleColor();
 				if( ImGui::IsItemHovered() )
-					ImGui::SetTooltip( "%s\nThe tempo follows this MIDI clock (Preferences > Sync).", sync.Status().c_str() );
+					Tip( "%s\nThe tempo follows this MIDI clock (Preferences > Sync).", sync.Status().c_str() );
 			}
 		}
 		// NIMS PRO LINK, like Link: on, the clips linked to the DJ's tracks follow them; off, the layers are the VJ's.
@@ -1157,14 +1163,36 @@ void DrawToolbar( App& app )
 		ImGui::SetNextItemWidth( Ui( 74 ) );
 		EnumCombo( "##quantize", &comp.quantize, LaunchQuantizeName );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "When a launched clip or column starts: now, on the next beat, or on the next bar (4 beats)" );
+			Tip( "When a launched clip or column starts: now, on the next beat, or on the next bar (4 beats)" );
 		// Where a launched clip plays: the layer of its row, or the selected layer whatever its row (layer based).
 		ImGui::SameLine( 0, Ui( 10 ) );
 		ToolbarCaption( "Clips to" );
 		ImGui::SetNextItemWidth( Ui( 128 ) );
 		EnumCombo( "##target", &comp.target, ClipTargetName );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Own Layer: a clip plays on the layer of its row.\nSelected Layer: select a layer (click its header), then any clip, from any row, plays there." );
+			Tip( "Own Layer: a clip plays on the layer of its row.\nSelected Layer: select a layer (click its header), then any clip, from any row, plays there." );
+		// Mouse Tips: the help that shows by the mouse, lit while on. Off for whoever knows the app by heart.
+		ImGui::SameLine( 0, Ui( 10 ) );
+		{
+			bool on = app.prefs.showTips;
+			if( on )
+			{
+				ImGui::PushStyleColor( ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4( theme::AccentDim ) );
+				ImGui::PushStyleColor( ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4( theme::AccentHover ) );
+			}
+			ImGui::PushFont( Fonts().bold );
+			if( ImGui::Button( "TIPS" ) )
+			{
+				app.prefs.showTips = !on;
+				app.SavePreferences();
+			}
+			ImGui::PopFont();
+			if( on )
+				ImGui::PopStyleColor( 2 );
+			if( ImGui::IsItemHovered() ) // always, even with the tips off: it says how to have them back
+				ImGui::SetTooltip( "Mouse Tips: %s\nThe help by the mouse. Click to turn them %s (also in View and Preferences > General).",
+				                   on ? "on" : "off", on ? "off" : "on" );
+		}
 
 	}
 
@@ -1219,7 +1247,7 @@ void DrawToolbar( App& app )
 		d->AddCircleFilled( ImVec2( p.x + chipPad + Ui( 3 ), p.y + h / 2 ), Ui( 3.5f ), shown ? theme::Accent : theme::TextDim );
 		d->AddText( ImVec2( p.x + chipPad + Ui( 14 ), p.y + ( h - ImGui::GetTextLineHeight() ) / 2 ), shown ? theme::Text : theme::TextDim, output.c_str() );
 		if( hovered )
-			ImGui::SetTooltip( "Where the composition goes: off, a window, fullscreen on a display, or the Advanced Output setup" );
+			Tip( "Where the composition goes: off, a window, fullscreen on a display, or the Advanced Output setup" );
 		if( clicked )
 			ImGui::OpenPopup( "##outputMode" );
 		if( ImGui::BeginPopup( "##outputMode" ) )
@@ -1256,7 +1284,7 @@ void DrawToolbar( App& app )
 			}
 			DrawIcon( d, v == 0 ? Icon::Grid : Icon::Lines, p, q, on ? theme::OnAccent : hovered ? theme::Text : theme::TextSoft );
 			if( hovered )
-				ImGui::SetTooltip( v == 0 ? "Grid: the deck of clips to launch (Tab)" : "Timeline: the show laid out in time (Tab)" );
+				Tip( v == 0 ? "Grid: the deck of clips to launch (Tab)" : "Timeline: the show laid out in time (Tab)" );
 			if( clicked )
 				app.SetView( v == 0 ? App::View::Session : App::View::Arrangement );
 		}
@@ -1318,7 +1346,7 @@ static bool BoxButton( const char* id, ImVec2 pos, ImVec2 size, const char* labe
 		ImGui::PopFont();
 	}
 	if( tip && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayShort | ImGuiHoveredFlags_AllowWhenDisabled ) )
-		ImGui::SetTooltip( "%s", tip );
+		Tip( "%s", tip );
 	return clicked;
 }
 
@@ -1359,7 +1387,7 @@ static bool DropBox( const char* id, ImVec2 pos, ImVec2 size, const char* label,
 		ImGui::PopFont();
 	}
 	if( tip && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayShort | ImGuiHoveredFlags_AllowWhenDisabled ) && !ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopupId ) )
-		ImGui::SetTooltip( "%s", tip );
+		Tip( "%s", tip );
 	return clicked;
 }
 
@@ -1417,7 +1445,7 @@ static bool VerticalFader( const char* id, ImVec2 pos, ImVec2 size, float* value
 	t = small->CalcTextSizeA( textH, FLT_MAX, 0, letter );
 	draw->AddText( small, textH, ImVec2( pos.x + ( size.x - t.x ) / 2, trackB + Ui( 2 ) ), theme::TextDim, letter );
 	if( hovered && !learning )
-		ImGui::SetTooltip( "%s %.0f %%\nRight-click: 100 %%", name, *value * 100 );
+		Tip( "%s %.0f %%\nRight-click: 100 %%", name, *value * 100 );
 	return changed;
 }
 
@@ -1507,7 +1535,7 @@ static void PositionBar( const char* id, ImVec2 pos, ImVec2 size, Clip* clip, bo
 		draw->AddRectFilled( ImVec2( x1, pos.y + 1 ), ImVec2( max.x - 1, max.y - 1 ), IM_COL32( 0, 0, 0, 120 ) );
 	draw->AddRectFilled( ImVec2( x - Ui( 1.5f ), pos.y ), ImVec2( x + Ui( 1.5f ), max.y ), dim ? theme::TextFaint : theme::Text );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "%s / %s\nDrag to scratch", FormatTime( clip->time ).c_str(), FormatTime( duration ).c_str() );
+		Tip( "%s / %s\nDrag to scratch", FormatTime( clip->time ).c_str(), FormatTime( duration ).c_str() );
 }
 
 // The crossfader: layers in group A on the left, group B on the right; in the middle both show in full.
@@ -1535,7 +1563,7 @@ static void Crossfader( App& app, ImVec2 pos, ImVec2 size )
 	float x = bar.x + barW * comp.crossfader, handle = Ui( 5 );
 	draw->AddRectFilled( ImVec2( x - handle, bar.y - Ui( 3 ) ), ImVec2( x + handle, bar.y + barH + Ui( 3 ) ), theme::Text );
 	if( hovered && !app.learning )
-		ImGui::SetTooltip( "Crossfader: layers in group A (A under their faders) on the left, group B on the right\nRight-click: middle" );
+		Tip( "Crossfader: layers in group A (A under their faders) on the left, group B on the right\nRight-click: middle" );
 	MapTarget( app, "/composition/crossfader/phase" );
 	ImGui::SetCursorScreenPos( ImVec2( bar.x + barW, pos.y ) );
 	if( ImGui::InvisibleButton( "##xfB", ImVec2( letter, size.y ) ) )
@@ -1647,7 +1675,7 @@ static void DrawDeck( App& app, bool layersPart )
 				draw->AddCircleFilled( ImVec2( x + Ui( 6 ), pos.y + h / 2 ), Ui( 2.5f ), theme::Accent );
 			bool open = ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked( ImGuiMouseButton_Left );
 			if( ImGui::IsItemHovered() && !app.learning )
-				ImGui::SetTooltip( "%s%s\nDouble-click or right-click: rename or remove", comp.decks[ d ].name.c_str(),
+				Tip( "%s%s\nDouble-click or right-click: rename or remove", comp.decks[ d ].name.c_str(),
 				                   playing && !shown ? " (a clip of it is playing)" : "" );
 			if( ImGui::IsItemHovered() && ImGui::IsMouseClicked( ImGuiMouseButton_Right ) )
 				open = true;
@@ -1777,7 +1805,7 @@ static void DrawDeck( App& app, bool layersPart )
 		if( ImGui::InvisibleButton( "##compName", ImVec2( nameW, h ) ) )
 			ImGui::SetWindowFocus( panel::Composition );
 		if( ImGui::IsItemHovered() && !learning )
-			ImGui::SetTooltip( "%s: its settings and effects in the Composition panel", comp.name.c_str() );
+			Tip( "%s: its settings and effects in the Composition panel", comp.name.c_str() );
 		draw->PushClipRect( ImVec2( x, y ), ImVec2( x + nameW, y + g.top ), true );
 		draw->AddText( ImVec2( x, y + ( g.top - t.y ) / 2 ), theme::Text, comp.name.c_str() );
 		draw->PopClipRect();
@@ -1796,7 +1824,7 @@ static void DrawDeck( App& app, bool layersPart )
 		HorizontalFader( "##compMaster", ImVec2( x, cy ), ImVec2( Ui( 86 ), h ), &comp.master, 0, 1, 1, "M", nullptr, 0 );
 		MapTarget( app, "/composition/master" );
 		if( ImGui::IsItemHovered() && !learning )
-			ImGui::SetTooltip( "Master of the whole composition: %.0f %%\nRight-click: 100 %%", comp.master * 100 );
+			Tip( "Master of the whole composition: %.0f %%\nRight-click: 100 %%", comp.master * 100 );
 		x += Ui( 94 );
 		// Right-aligned: every clip backwards, pause, forwards; previous and next column.
 		float b = Ui( 26 ), right = xEnd - Ui( 6 );
@@ -1811,7 +1839,7 @@ static void DrawDeck( App& app, bool layersPart )
 			HorizontalFader( "##compSpeed", ImVec2( x, cy ), ImVec2( speedW, h ), &comp.speed, 0, 4, 1, "S", roomy ? speedText : nullptr, roomy ? Ui( 44 ) : 0 );
 			MapTarget( app, "/composition/speed" );
 			if( ImGui::IsItemHovered() && !learning )
-				ImGui::SetTooltip( "Speed of the whole composition: %.2fx\nRight-click: 1x", comp.speed );
+				Tip( "Speed of the whole composition: %.2fx\nRight-click: 1x", comp.speed );
 		}
 		if( IconBox( "##compReverse", ImVec2( xr, cy ), ImVec2( b, h ), Icon::Reverse, false, tip( "Every playing clip backwards" ), BoxStyle::Quiet ) )
 			app.SetAllDirections( -1 );
@@ -1871,7 +1899,7 @@ static void DrawDeck( App& app, bool layersPart )
 			if( clicked )
 				app.LaunchColumn( c );
 			if( hovered && !learning && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-				ImGui::SetTooltip( "Launch column %d: every layer's clip in it\nRight-click: rename", c + 1 );
+				Tip( "Launch column %d: every layer's clip in it\nRight-click: rename", c + 1 );
 			MapTarget( app, "/composition/columns/" + std::to_string( c + 1 ) + "/connect" );
 			if( ImGui::BeginPopupContextItem( "##columnMenu" ) )
 			{
@@ -1946,7 +1974,7 @@ static void DrawDeck( App& app, bool layersPart )
 					selectLayer();
 				ImGui::OpenPopupOnItemClick( "##layerMenu", ImGuiPopupFlags_MouseButtonRight );
 				if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) && !learning )
-					ImGui::SetTooltip( "%s: click to select it (its settings and effects in the Layer panel); drop effects here.\nRight-click: rename, "
+					Tip( "%s: click to select it (its settings and effects in the Layer panel); drop effects here.\nRight-click: rename, "
 					                   "new layer, delete%s",
 					                   layer.name.c_str(), comp.target == ClipTarget::SelectedLayer ? "\nClips launched from any row play on the selected layer" : "" );
 				// Right-click on the layer: rename it, add one, clear or delete it.
@@ -2057,7 +2085,7 @@ static void DrawDeck( App& app, bool layersPart )
 					app.Select( layer.activeRow, layer.active );
 				}
 				if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) && playing && !learning )
-					ImGui::SetTooltip( "%s: click to select it (Clip panel and Preview Monitor)", playing->name.c_str() );
+					Tip( "%s: click to select it (Clip panel and Preview Monitor)", playing->name.c_str() );
 				draw->AddRectFilled( p0, p1, theme::Well );
 				GLuint picture = !playing ? 0 : playing->player ? playing->player->Thumbnail().Texture() : playing->generatorThumbnail ? playing->generatorThumbnail->Texture() : 0;
 				if( picture )
@@ -2099,7 +2127,7 @@ static void DrawDeck( App& app, bool layersPart )
 				ImGui::EndDisabled();
 				MapTarget( app, layerAddress + "/speed" );
 				if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) && !learning )
-					ImGui::SetTooltip( "%s", !clipSpeed ? "Layer speed: times the clip's own (right-click: 1x)"
+					Tip( "%s", !clipSpeed ? "Layer speed: times the clip's own (right-click: 1x)"
 					                         : synced   ? "Clip speed: this clip follows BPM Sync, its beats set the pace"
 					                                    : "Clip speed: the clip playing on this layer (right-click: 1x)" );
 
@@ -2241,13 +2269,13 @@ static void DrawDeck( App& app, bool layersPart )
 						draw->AddRect( ImVec2( pic0.x - Ui( 1 ), pic0.y - Ui( 1 ) ), ImVec2( pic1.x + Ui( 1 ), pic1.y + Ui( 1 ) ), theme::Accent, 0, 0, Ui( 2 ) );
 					}
 					if( hovered && !clip.Playable() && clip.player )
-						ImGui::SetTooltip( "%s\n%s", clip.path.c_str(), clip.Loading() ? "Loading..." : clip.player->Error().c_str() );
+						Tip( "%s\n%s", clip.path.c_str(), clip.Loading() ? "Loading..." : clip.player->Error().c_str() );
 					else if( hovered && clip.IsGenerator() && !clip.generator )
-						ImGui::SetTooltip( "Source not installed: %s", clip.generatorId.c_str() );
+						Tip( "Source not installed: %s", clip.generatorId.c_str() );
 					else if( hovered && ImGui::GetIO().KeyAlt )
-						ImGui::SetTooltip( "%s", clip.path.c_str() );
+						Tip( "%s", clip.path.c_str() );
 					else if( hovered && !learning && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-						ImGui::SetTooltip( "%s", overName                                ? "Click the name: to the Preview Monitor, without launching"
+						Tip( "%s", overName                                ? "Click the name: to the Preview Monitor, without launching"
 						                         : clip.trigger == TriggerStyle::Toggle ? "Click the picture: on air, or stop it when it plays (Toggle)"
 						                         : clip.trigger == TriggerStyle::Piano  ? "Hold the picture: on air while held (Piano)"
 						                                                                : "Click the picture: on air" );
@@ -2558,7 +2586,7 @@ void DrawCompositionMonitor( App& app )
 			bool pressed = ImGui::SmallButton( label );
 			ImGui::PopStyleColor( 2 );
 			if( ImGui::IsItemHovered() )
-				ImGui::SetTooltip( "%s", tip );
+				Tip( "%s", tip );
 			return pressed;
 		};
 		if( button( "Composition", app.monitorSource == Source::Composition, "The composition: what goes to All Screens" ) )
@@ -2755,7 +2783,7 @@ void DrawCompositionPanel( App& app )
 		PercentSlider( "##audio", &comp.audioVolume );
 		MapTarget( app, "/composition/audio/volume" );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Master volume of the clips' sound\n%s", app.audio.Status().c_str() );
+			Tip( "Master volume of the clips' sound\n%s", app.audio.Status().c_str() );
 		ParamLabel( "Speed" );
 		FilledSlider( "##speed", &comp.speed, 0.0f, 4.0f, "%.2f" );
 		ResetValue( &comp.speed, 1.0f );
@@ -2958,11 +2986,11 @@ static void Timeline( Clip& clip, float width )
 			end   = clip.RangeEnd();
 		}
 		else if( what == 1 || what == 2 )
-			ImGui::SetTooltip( "%s point at %s\nDrag to move it, right-click to reset it", what == 1 ? "In" : "Out", FormatTime( what == 1 ? start : end ).c_str() );
+			Tip( "%s point at %s\nDrag to move it, right-click to reset it", what == 1 ? "In" : "Out", FormatTime( what == 1 ? start : end ).c_str() );
 		else if( what >= 10 )
-			ImGui::SetTooltip( "Cue %d at %s\nDrag to move it, right-click to delete it", what - 9, FormatTime( clip.cues[ what - 10 ] ).c_str() );
+			Tip( "Cue %d at %s\nDrag to move it, right-click to delete it", what - 9, FormatTime( clip.cues[ what - 10 ] ).c_str() );
 		else
-			ImGui::SetTooltip( "%s\nDrag the triangles under the bar to set the in and out points", FormatTime( mouseTime ).c_str() );
+			Tip( "%s\nDrag the triangles under the bar to set the in and out points", FormatTime( mouseTime ).c_str() );
 	}
 
 	ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -3101,7 +3129,7 @@ void DrawClipPanel( App& app )
 			ImGui::EndCombo();
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Timeline: plays at its speed. BPM Sync: the clip (between in and out) lasts a number of beats, whatever the tempo." );
+			Tip( "Timeline: plays at its speed. BPM Sync: the clip (between in and out) lasts a number of beats, whatever the tempo." );
 		if( BeginParams( "##transport" ) )
 		{
 			if( sync )
@@ -3182,12 +3210,12 @@ void DrawClipPanel( App& app )
 			if( ImGui::IsItemHovered() && !app.learning )
 			{
 				if( onCross )
-					ImGui::SetTooltip( "Delete cue %d", i + 1 );
+					Tip( "Delete cue %d", i + 1 );
 				else if( set )
-					ImGui::SetTooltip( "Cue %d at %s\nClick: play from here (map it with Shortcuts > Map Keys or Map MIDI)\nx or right-click: delete it", i + 1,
+					Tip( "Cue %d at %s\nClick: play from here (map it with Shortcuts > Map Keys or Map MIDI)\nx or right-click: delete it", i + 1,
 					                   FormatTime( clip->cues[ i ] ).c_str() );
 				else
-					ImGui::SetTooltip( "Click: put cue %d here (%s)", i + 1, FormatTime( clip->time ).c_str() );
+					Tip( "Click: put cue %d here (%s)", i + 1, FormatTime( clip->time ).c_str() );
 			}
 			MapTarget( app, clipAddress + "/cue/" + std::to_string( i + 1 ) );
 			ImGui::PopID();
@@ -3199,7 +3227,7 @@ void DrawClipPanel( App& app )
 				cue = -1;
 		ImGui::EndDisabled();
 		if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) && !app.learning )
-			ImGui::SetTooltip( anyCue ? "Delete all the cues of this clip" : "No cues to delete" );
+			Tip( anyCue ? "Delete all the cues of this clip" : "No cues to delete" );
 	}
 
 	// How its trigger (click, key, MIDI pad, OSC) acts, and whether column launches take it: for every clip, still
@@ -3210,12 +3238,12 @@ void DrawClipPanel( App& app )
 		ImGui::SetNextItemWidth( Ui( 110 ) );
 		EnumCombo( "##trigger", &clip->trigger, TriggerStyleName );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Normal: a press launches it.\nToggle: a press launches it, the next one stops it.\nPiano: it plays while the key, pad or "
+			Tip( "Normal: a press launches it.\nToggle: a press launches it, the next one stops it.\nPiano: it plays while the key, pad or "
 			                   "mouse button is held, and stops when let go." );
 		ImGui::SameLine();
 		ImGui::Checkbox( "Ignore column", &clip->ignoreColumn );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Launching its column leaves this clip (and its layer) alone: it plays only when launched itself." );
+			Tip( "Launching its column leaves this clip (and its layer) alone: it plays only when launched itself." );
 		ImGui::EndTable();
 	}
 
@@ -3425,7 +3453,7 @@ void DrawOutputPanel( App& app )
 	if( modeButton( "Advanced", app.outputMode == OutputMode::Advanced ) )
 		app.ToggleAdvancedOutput();
 	if( ImGui::IsItemHovered() && app.outputMode == OutputMode::Advanced )
-		ImGui::SetTooltip( "Press again to go back to the output before Advanced" );
+		Tip( "Press again to go back to the output before Advanced" );
 	ImGui::PushTextWrapPos( 0 );
 	switch( app.outputMode )
 	{
@@ -3517,7 +3545,7 @@ void DrawPerformancePanel( App& app )
 			app.SetStatus( hardware ? "Clips loaded from now on use the video hardware when they can" : "Clips loaded from now on decode on the CPU" );
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The graphics chip decodes non-HAP video (VideoToolbox, D3D11, VA-API), sparing the CPU.\nApplies to clips loaded from now on." );
+			Tip( "The graphics chip decodes non-HAP video (VideoToolbox, D3D11, VA-API), sparing the CPU.\nApplies to clips loaded from now on." );
 	}
 
 	if( ImGui::BeginTable( "##layers", 6, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp ) )

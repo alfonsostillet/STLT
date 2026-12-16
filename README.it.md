@@ -22,6 +22,7 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 - **Un installer per Windows** (`STLT-…-windows-setup.exe`): menu Start, doppio clic su un `.stltvj` per aprirlo in STLT, disinstallazione da *Impostazioni → App*. Lo zip c'è sempre.
 - **Move Clips segue le clip**: spostando le clip scelte con le frecce il deck scorre fino a loro, e trascinandole verso il bordo sinistro o destro del deck scorre da solo, così una clip va dalla colonna 30 alla colonna 1 in un solo trascinamento.
 - **NIMS Links**: il pannello Track Links ora si chiama NIMS Links, così si capisce che è di NIMS PRO LINK.
+- **Suggerimenti del mouse**: l'aiuto che compare vicino al mouse si può spegnere, con il pulsante **TIPS** accanto a Clips to (anche nel menu View e in Preferenze > Generali). Acceso di serie.
 
 ## Le novità della 2.0.3
 

@@ -32,6 +32,7 @@
 #include "ui/PreferencesUi.h"
 #include "ui/TimelineUi.h"
 #include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 namespace fs = std::filesystem;
 
@@ -2910,6 +2911,7 @@ void App::Frame()
 		startViewPending = -1;
 	}
 	workspaces.ApplyPending();
+	TipsShown = prefs.showTips || learning; // while learning maps the tips say what each control is
 	TakeLoadedClips();
 	double now = glfwGetTime();
 	if( prefsSaveAt > 0 && now >= prefsSaveAt )

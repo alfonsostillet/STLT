@@ -22,6 +22,7 @@ Switch between them with the two icons at the top right (or the Tab key). Each o
 - **An installer for Windows** (`STLT-…-windows-setup.exe`): Start menu, a double-click on a `.stltvj` opens it in STLT, uninstall from *Settings → Apps*. The zip is still there.
 - **Move Clips follows the clips**: moving picked clips with the arrows scrolls the deck to them, and dragging them near the deck's left or right edge scrolls it, so clips go from column 30 to column 1 in one drag.
 - **NIMS Links**: the Track Links panel is now called NIMS Links, so it is clear it belongs to NIMS PRO LINK.
+- **Mouse Tips**: the help that shows by the mouse can be turned off, with the **TIPS** button next to Clips to (also in View and in Preferences > General). On by default.
 
 ## New in 2.0.3
 

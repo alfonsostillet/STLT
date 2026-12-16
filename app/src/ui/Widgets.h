@@ -19,4 +19,8 @@ void DrawDashedRect( ImDrawList* draw, ImVec2 a, ImVec2 b, ImU32 colour, float t
 // A short word on a small box (FX, T, a slice's number): `height` 0 fits the text; at least as wide as high.
 // From `at` rightwards, or leftwards with fromRight. Returns its width.
 float TextBadge( ImDrawList* draw, ImVec2 at, const char* text, ImU32 bg, ImU32 fg, float height = 0, bool fromRight = false );
+// A tip by the mouse (ImGui::SetTooltip), unless tips are off: Preferences > General, or View > Mouse Tips, for who
+// knows the program. The app sets TipsShown each frame (on while learning maps, whatever the choice).
+extern bool TipsShown;
+void Tip( const char* format, ... ) IM_FMTARGS( 1 );
 }

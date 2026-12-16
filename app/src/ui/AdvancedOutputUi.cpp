@@ -507,7 +507,7 @@ void DrawList( App& app )
 			ImGui::PushID( k );
 			ImGui::Checkbox( "##on", &slice.enabled );
 			if( ImGui::IsItemHovered() )
-				ImGui::SetTooltip( slice.enabled ? "On: untick to hide it" : "Off: tick to show it" );
+				Tip( slice.enabled ? "On: untick to hide it" : "Off: tick to show it" );
 			ImGui::SameLine();
 			ImVec2 rowAt = ImGui::GetCursorScreenPos();
 			float h      = ImGui::GetFrameHeight();
@@ -549,7 +549,7 @@ void DrawList( App& app )
 				ImGui::OpenPopup( "##itemMenu" );
 			}
 			if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-				ImGui::SetTooltip( slice.mask ? "A mask: blacks out what is below it in the list\nCtrl-click: pick several. Right-click: up, down, duplicate, delete"
+				Tip( slice.mask ? "A mask: blacks out what is below it in the list\nCtrl-click: pick several. Right-click: up, down, duplicate, delete"
 				                              : "Takes from: %s\nCtrl-click: pick several, to move them together. Right-click: up, down, duplicate, delete",
 				                   PictureName( app, slice.source ).c_str() );
 			if( ImGui::BeginPopup( "##itemMenu" ) )
@@ -606,7 +606,7 @@ void DrawList( App& app )
 		editor.picked = { editor.slice };
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Drawn over the one above it" );
+		Tip( "Drawn over the one above it" );
 	ImGui::SameLine();
 	if( ImGui::Button( "Down", ImVec2( quarter, 0 ) ) && haveSlice && editor.slice > 0 )
 	{
@@ -639,7 +639,7 @@ void DrawList( App& app )
 		editor.slice = std::min( gone.empty() ? editor.slice : gone.back(), (int)slices.size() - 1 );
 	}
 	if( ImGui::IsItemHovered() && editor.picked.size() > 1 )
-		ImGui::SetTooltip( "Deletes the %d picked slices", (int)editor.picked.size() );
+		Tip( "Deletes the %d picked slices", (int)editor.picked.size() );
 	ImGui::EndDisabled();
 
 	float third = ( ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x ) / 3;
@@ -651,12 +651,12 @@ void DrawList( App& app )
 		editor.slice = (int)s.slices.size() - 1;
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "A rectangle of the composition, shaped onto the screen" );
+		Tip( "A rectangle of the composition, shaped onto the screen" );
 	ImGui::SameLine();
 	if( ImGui::Button( "+ Polygon", ImVec2( third, 0 ) ) && haveScreen )
 		ImGui::OpenPopup( "##newPolygon" );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Any shape of the composition, point by point: draw it, or start from a regular shape" );
+		Tip( "Any shape of the composition, point by point: draw it, or start from a regular shape" );
 	if( ImGui::BeginPopup( "##newPolygon" ) )
 	{
 		if( ImGui::MenuItem( "Draw..." ) && haveScreen )
@@ -667,7 +667,7 @@ void DrawList( App& app )
 			editor.drawPoints.clear();
 		}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Click the points on a canvas (Takes from or Goes to); click the first point, double-click or press "
+			Tip( "Click the points on a canvas (Takes from or Goes to); click the first point, double-click or press "
 			                   "Enter to close it" );
 		ImGui::Separator();
 		struct Shape
@@ -689,7 +689,7 @@ void DrawList( App& app )
 	if( ImGui::Button( "+ Mask", ImVec2( third, 0 ) ) && haveScreen )
 		ImGui::OpenPopup( "##newMask" );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "A shape that blacks out what is below it in the list (outside it, inverted)" );
+		Tip( "A shape that blacks out what is below it in the list (outside it, inverted)" );
 	if( ImGui::BeginPopup( "##newMask" ) )
 	{
 		for( bool ellipse : { false, true } )
@@ -742,7 +742,7 @@ void DrawPresets( App& app )
 		editor.slice  = -1;
 	}
 	if( ImGui::IsItemHovered() && !resolume.empty() )
-		ImGui::SetTooltip( "%s", resolume.c_str() );
+		Tip( "%s", resolume.c_str() );
 	if( ImGui::Button( "Import AdvancedOutput.xml...", ImVec2( -FLT_MIN, 0 ) ) )
 		ShowFileDialog( FileDialog::OpenAnyFile, resolume.empty() ? DocumentsDirectory() : resolume, [ &app ]( const std::vector< std::string >& paths ) {
 			app.ImportResolumeOutput( paths[ 0 ] );
@@ -1742,13 +1742,13 @@ void DrawScreenProps( App& app, Screen& screen )
 	Row( "Also send" );
 	ImGui::Checkbox( "NDI##ndi", &screen.ndi );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Over the network as the NDI source \"STLT %s\"", screen.name.c_str() );
+		Tip( "Over the network as the NDI source \"STLT %s\"", screen.name.c_str() );
 	if( const char* local = LocalSharingName() )
 	{
 		ImGui::SameLine( 0, Ui( 16 ) );
 		ImGui::Checkbox( ( std::string( local ) + "##share" ).c_str(), &screen.share );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "To other programs on this computer as \"STLT %s\"", screen.name.c_str() );
+			Tip( "To other programs on this computer as \"STLT %s\"", screen.name.c_str() );
 	}
 	std::string sharing = app.EditedRenderer().SharingStatus( (size_t)editor.screen );
 	if( !sharing.empty() )
@@ -1756,7 +1756,7 @@ void DrawScreenProps( App& app, Screen& screen )
 	Row( "On" );
 	ImGui::Checkbox( "##enabled", &screen.enabled );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Off: the screen sends nothing, and keeps its settings" );
+		Tip( "Off: the screen sends nothing, and keeps its settings" );
 	if( app.outputTab == 1 )
 	{
 		// The timeline's tracks this screen shows: tick them (the same as choosing the screen next to a track's name).
@@ -1773,7 +1773,7 @@ void DrawScreenProps( App& app, Screen& screen )
 			if( ImGui::Checkbox( ( tracks[ k ].name + "##sendTrack" + std::to_string( k ) ).c_str(), &on ) )
 				SendTrackTo( app, k, on ? editor.screen : -1 );
 			if( ImGui::IsItemHovered() )
-				ImGui::SetTooltip( on ? "Goes to this screen only. Untick: back to All Screens" : "Send this track to this screen only" );
+				Tip( on ? "Goes to this screen only. Untick: back to All Screens" : "Send this track to this screen only" );
 		}
 		if( !any )
 			ImGui::TextDisabled( "No video tracks on the timeline" );
@@ -1806,7 +1806,7 @@ void DrawScreenProps( App& app, Screen& screen )
 		Row( "Test pattern" );
 		ImGui::Checkbox( "##test", &screen.testPattern );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Each slice drawn as a numbered grid, to line up projectors and LED walls" );
+			Tip( "Each slice drawn as a numbered grid, to line up projectors and LED walls" );
 		ImGui::EndTable();
 	}
 
@@ -1821,7 +1821,7 @@ void DrawScreenProps( App& app, Screen& screen )
 	if( ImGui::Button( "Map them  >" ) )
 		editor.step = Editor::Step::Map;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "2 Map: which part of the picture goes where on this screen" );
+		Tip( "2 Map: which part of the picture goes where on this screen" );
 
 	ImGui::Spacing();
 	ImGui::Separator();
@@ -1917,7 +1917,7 @@ void DrawMaskProps( Screen& screen, Slice& s )
 		Row( "Invert" );
 		ImGui::Checkbox( "##invert", &s.invert );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Black outside the shape instead of inside" );
+			Tip( "Black outside the shape instead of inside" );
 		Row( "Feather" );
 		FilledSlider( "##feather", &s.feather, 0, 200, "%.0f px", ImGuiSliderFlags_AlwaysClamp );
 		ResetValue( &s.feather, 0 );
@@ -1995,7 +1995,7 @@ void DrawSliceProps( App& app, Screen& screen, Slice& s )
 				if( ImGui::Selectable( label( "" ).c_str(), s.source.empty() ) )
 					setup.SetSliceSource( s, "", comp.width, comp.height );
 				if( ImGui::IsItemHovered() )
-					ImGui::SetTooltip( "The composition: the tracks set to All Screens" );
+					Tip( "The composition: the tracks set to All Screens" );
 				std::string own = setup.ScreenPictureOf( (size_t)self );
 				if( ImGui::Selectable( "This screen's tracks", !own.empty() && s.source == own ) )
 				{
@@ -2003,7 +2003,7 @@ void DrawSliceProps( App& app, Screen& screen, Slice& s )
 					setup.SetSliceSource( s, own, comp.width, comp.height );
 				}
 				if( ImGui::IsItemHovered() )
-					ImGui::SetTooltip( "The tracks sent to %s, at its size", screen.name.c_str() );
+					Tip( "The tracks sent to %s, at its size", screen.name.c_str() );
 				for( const Canvas& c : setup.canvases )
 					if( c.id != own && ImGui::Selectable( ( label( c.id ) + "##" + c.id ).c_str(), s.source == c.id ) )
 						setup.SetSliceSource( s, c.id, comp.width, comp.height );
@@ -2096,7 +2096,7 @@ void DrawSliceProps( App& app, Screen& screen, Slice& s )
 		if( ImGui::Button( "Same as Taken" ) )
 			s.MatchOutputToInput( cw, ch, (float)screen.width, (float)screen.height );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Where it is in the picture, scaled to the screen" );
+			Tip( "Where it is in the picture, scaled to the screen" );
 		ImGui::SameLine();
 		if( ImGui::Button( "Fill the Screen" ) )
 			s.FitOutput( (float)screen.width, (float)screen.height );
@@ -2443,7 +2443,7 @@ void DrawHeader( App& app )
 		if( on )
 			ImGui::PopStyleColor( 4 );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( t == 0 ? "The Grid's setup: used in the Grid view.\nEvery layer goes to the composition, which the screens' slices cut up."
+			Tip( t == 0 ? "The Grid's setup: used in the Grid view.\nEvery layer goes to the composition, which the screens' slices cut up."
 			                          : "The Timeline's setup: used in the Timeline view.\nEach track goes to every screen (the composition) or to one screen: "
 			                            "choose it next to the track's name, or in 1 Screens." );
 	}
@@ -2472,7 +2472,7 @@ void DrawHeader( App& app )
 			ImGui::OpenPopup( "##copySetup" );
 		ImGui::EndDisabled();
 		if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
-			ImGui::SetTooltip( same ? "The two setups are already the same" : "Replace this setup with the other view's (Discard Changes brings the saved one back)" );
+			Tip( same ? "The two setups are already the same" : "Replace this setup with the other view's (Discard Changes brings the saved one back)" );
 		if( ImGui::BeginPopup( "##copySetup" ) )
 		{
 			ImGui::TextUnformatted( app.outputTab == 1 ? "Replace the Timeline's setup with the Grid's?" : "Replace the Grid's setup with the Timeline's?" );
@@ -2526,7 +2526,7 @@ void DrawHeader( App& app )
 	if( ImGui::Button( "Presets and imports" ) )
 		ImGui::OpenPopup( "##presets" );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Load or save the whole setup under a name; import Resolume's AdvancedOutput.xml" );
+		Tip( "Load or save the whole setup under a name; import Resolume's AdvancedOutput.xml" );
 	ImGui::SetNextWindowSize( ImVec2( Ui( 320 ), 0 ) );
 	if( ImGui::BeginPopup( "##presets" ) )
 	{
@@ -2652,7 +2652,7 @@ void DrawSteps( App& app, AdvancedOutputSetup& setup )
 	if( pattern )
 		ImGui::PopStyleColor();
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Every screen draws each slice as a numbered grid, to line up projectors and LED walls" );
+		Tip( "Every screen draws each slice as a numbered grid, to line up projectors and LED walls" );
 	ImVec2 c0( cx, fy ), c1( cx + chipW, fy + ImGui::GetFrameHeight() );
 	draw->AddRectFilled( c0, c1, theme::Well );
 	draw->AddRect( c0, c1, theme::Edge );
@@ -2663,7 +2663,7 @@ void DrawSteps( App& app, AdvancedOutputSetup& setup )
 	ImGui::SetCursorScreenPos( c0 );
 	ImGui::InvisibleButton( "##stateChip", ImVec2( chipW, c1.y - c0.y ) );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "%s", state.c_str() );
+		Tip( "%s", state.c_str() );
 	ImGui::SetCursorScreenPos( ImVec2( right - actionW, fy ) );
 	if( ImGui::Button( action.c_str() ) )
 	{
@@ -2753,7 +2753,7 @@ void DrawPath( App& app, AdvancedOutputSetup& setup )
 		ImGui::PopID();
 		bool hot = ImGui::IsItemHovered();
 		if( hot )
-			ImGui::SetTooltip( "%s\n%s", p.text.c_str(), p.tip );
+			Tip( "%s\n%s", p.text.c_str(), p.tip );
 		ImVec2 a( x, origin.y ), b( x + w, origin.y + h );
 		draw->AddRectFilled( a, b, hot ? theme::WellHover : theme::Well );
 		draw->AddRect( a, b, p.wrong ? theme::Warning : theme::Line );
@@ -2798,7 +2798,7 @@ void DrawFoot( App& app )
 	if( ImGui::Button( "Discard" ) )
 		app.RevertOutputSetup();
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
-		ImGui::SetTooltip( "Back to the setup as it was last saved" );
+		Tip( "Back to the setup as it was last saved" );
 	ImGui::SameLine();
 	if( unsaved )
 	{
@@ -2918,7 +2918,7 @@ void DrawScreensStep( App& app, AdvancedOutputSetup& setup, float height )
 		               to.c_str() );
 		ImGui::PopFont();
 		if( hot )
-			ImGui::SetTooltip( "%s\nClick: its settings on the right. Drag it onto a display below. Right-click: on/off, duplicate, delete.", screen.name.c_str() );
+			Tip( "%s\nClick: its settings on the right. Drag it onto a display below. Right-click: on/off, duplicate, delete.", screen.name.c_str() );
 		if( ImGui::BeginPopup( "##screenMenu" ) )
 		{
 			ImGui::MenuItem( "On", nullptr, &screen.enabled );
@@ -3034,7 +3034,7 @@ void DrawScreensStep( App& app, AdvancedOutputSetup& setup, float height )
 				std::string names;
 				for( int si : here )
 					names += ( names.empty() ? "" : ", " ) + setup.screens[ si ].name;
-				ImGui::SetTooltip( "%s\n%s", d.name.c_str(), here.empty() ? "Drop a screen here to send it to this display" : ( "Shows: " + names ).c_str() );
+				Tip( "%s\n%s", d.name.c_str(), here.empty() ? "Drop a screen here to send it to this display" : ( "Shows: " + names ).c_str() );
 			}
 			ImGui::PopID();
 		}
@@ -3146,7 +3146,7 @@ void DrawMapStep( App& app, AdvancedOutputSetup& setup, float height )
 				editor.pan[ t ]  = ImVec2( 0, 0 );
 			}
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Both pictures whole again (the wheel zooms, the middle button pans)" );
+			Tip( "Both pictures whole again (the wheel zooms, the middle button pans)" );
 		ImGui::SameLine();
 		ImGui::Checkbox( "Snap", &editor.snap );
 		const char* hint = "Same colour, same number: the same slice on both sides";

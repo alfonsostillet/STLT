@@ -13,6 +13,7 @@
 #include "ui/ControlUi.h"
 #include "ui/EffectsUi.h"
 #include "ui/Theme.h"
+#include "ui/Widgets.h"
 
 namespace stltvj
 {
@@ -137,6 +138,10 @@ bool General( App& app )
 	changed |= ImGui::Checkbox( "Audio (A)", &p.showLayerAudioFader );
 	Help( "A hidden fader keeps its value and its MIDI and OSC, and the Layer panel still has it. The Video fader (V) is "
 	      "always there." );
+	Caption( "Mouse tips" );
+	changed |= ImGui::Checkbox( "Show tips by the mouse", &p.showTips );
+	Help( "The help that shows by the mouse when it rests on a button, a clip or a field (\"Click the picture: on air\"...). "
+	      "Useful to learn the program; off when you know it. Also View > Mouse Tips." );
 	Caption( "Settings folder" );
 	ImGui::TextDisabled( "%s", app.configDir.c_str() );
 	Help( "Preferences, shortcuts and their presets, workspaces, output presets and the last session are kept here." );
@@ -509,7 +514,7 @@ bool Defaults( App& app )
 		app.SetStatus( "Resized " + std::to_string( count ) + " clips to " + FitLabel( p.clipFit ) );
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "The clips already in the composition (every deck, and the timeline) to %s too", FitLabel( p.clipFit ) );
+		Tip( "The clips already in the composition (every deck, and the timeline) to %s too", FitLabel( p.clipFit ) );
 	Caption( "Play Mode" );
 	ImGui::SetNextItemWidth( Ui( 220 ) );
 	changed |= Combo( "##playMode", &p.clipPlayMode, PlayModeName );

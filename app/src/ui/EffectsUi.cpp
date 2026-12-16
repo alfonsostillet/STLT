@@ -103,7 +103,7 @@ void AnimationControls( Animation& a, float min, float max )
 		ImGui::SameLine();
 		ImGui::TextUnformatted( "Input" );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The sound coming in (Preferences > Audio > Audio Input), where its gain is set too." );
+			Tip( "The sound coming in (Preferences > Audio > Audio Input), where its gain is set too." );
 	}
 	else if( IsTraktorMode( a.mode ) )
 	{
@@ -114,7 +114,7 @@ void AnimationControls( Animation& a, float min, float max )
 		ImGui::SameLine();
 		ImGui::TextUnformatted( "Traktor" );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "The deck that is on (playing, with the highest fader), through NIMS PRO LINK. Stems need a Stem file in Traktor." );
+			Tip( "The deck that is on (playing, with the highest fader), through NIMS PRO LINK. Stems need a Stem file in Traktor." );
 	}
 	else if( a.mode != AnimMode::Off )
 	{
@@ -175,7 +175,7 @@ void AnimatedLabel( const char* label, Animation& anim, float min, float max )
 	if( moving )
 		ImGui::PopStyleColor();
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-		ImGui::SetTooltip( moving ? "Moving with the beat: click to change or stop it" : "Click: animate to the beat" );
+		Tip( moving ? "Moving with the beat: click to change or stop it" : "Click: animate to the beat" );
 	if( ImGui::BeginPopup( "##animate" ) )
 	{
 		ImGui::TextDisabled( "%s", label );
@@ -221,7 +221,7 @@ void ParamName( const char* label, bool animatable )
 	if( ImGui::Selectable( label, false, ImGuiSelectableFlags_None, ImVec2( size.x, 0 ) ) )
 		ImGui::OpenPopup( "##paramMenu" );
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-		ImGui::SetTooltip( animatable ? "Click: animate to the beat, or reset\nRight-click the value: reset" : "Click: reset" );
+		Tip( animatable ? "Click: animate to the beat, or reset\nRight-click the value: reset" : "Click: reset" );
 	ImGui::TableSetColumnIndex( 1 );
 	ImGui::SetNextItemWidth( -FLT_MIN );
 }
@@ -558,7 +558,7 @@ void DrawEffectChain( App& app, EffectChain& chain, const char* id, const std::s
 		if( ImGui::Checkbox( "##enabled", &enabled ) )
 			slot.bypass = !enabled;
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( enabled ? "On (click to bypass)" : "Bypassed" );
+			Tip( enabled ? "On (click to bypass)" : "Bypassed" );
 		ImGui::SameLine();
 		ImGui::BeginDisabled( i == 0 );
 		if( ImGui::ArrowButton( "##up", ImGuiDir_Up ) )
@@ -828,7 +828,7 @@ void DrawEffectsPanel( App& app )
 			else if( !comp.layers.empty() )
 				app.AddEffect( comp.layers[ std::clamp( comp.selectedLayer, 0, (int)comp.layers.size() - 1 ) ].effects, e.id );
 		}
-		if( ImGui::IsItemHovered() && ImGui::BeginTooltip() )
+		if( TipsShown && ImGui::IsItemHovered() && ImGui::BeginTooltip() )
 		{
 			ImGui::TextUnformatted( e.name.c_str() );
 			ImGui::TextDisabled( "%s", ShortOrigin( e.origin ).c_str() );
