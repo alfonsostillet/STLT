@@ -118,7 +118,7 @@ bool UnlinkButton( const char* id, ImVec2 at, const char* tip )
 	ImGui::SetCursorScreenPos( at );
 	bool clicked = IconButton( id, Icon::Close, false, Ui( 18 ) );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "%s", tip );
+		Tip( "%s", tip );
 	ImGui::SetCursorScreenPos( keep );
 	return clicked;
 }
@@ -150,7 +150,7 @@ void DrawDeck( App& app, int s, int d, float width )
 		ImGui::EndDragDropSource();
 	}
 	if( hovered && t && !ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
-		ImGui::SetTooltip( "Drag onto a clip to link the clip to this track" );
+		Tip( "Drag onto a clip to link the clip to this track" );
 	DrawDeckBody( app, s, d, width, p0, h, hovered );
 	ImGui::PopID();
 }
@@ -294,7 +294,7 @@ void DrawNimsSwitch( App& app )
 		ImGui::PopStyleColor( 2 );
 	MapTarget( app, "/composition/nims" );
 	if( ImGui::IsItemHovered() && !app.learning )
-		ImGui::SetTooltip( on ? "NIMS PRO LINK on: each layer plays the clip linked to the track the DJ plays, at its place, with the "
+		Tip( on ? "NIMS PRO LINK on: each layer plays the clip linked to the track the DJ plays, at its place, with the "
 		                        "fader.\nLaunch or stop a clip by hand on such a layer and NIMS goes off: the layers are yours."
 		                      : "NIMS PRO LINK off: the layers are yours, Traktor launches nothing.\nPress to give them back: every "
 		                        "linked clip comes back at its track's place." );
@@ -411,7 +411,7 @@ void TrackSection( App& app, Clip& clip )
 	if( ResetValue( &offset, 0 ) )
 		clip.trackOffset = 0;
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Seconds added to the track's position: the movie a little ahead (+) or behind (-)" );
+		Tip( "Seconds added to the track's position: the movie a little ahead (+) or behind (-)" );
 	if( ImGui::Button( "Unlink" ) )
 	{
 		clip.track       = nimslink::TrackId();
@@ -439,7 +439,7 @@ bool LinkClipToDraggedTrack( App& app, Clip& clip, const void* data, int size )
 
 namespace
 {
-// A line of the Track Links panel: a track, the clips linked to it, the deck that has it now.
+// A line of the NIMS Links panel: a track, the clips linked to it, the deck that has it now.
 struct LinkRow
 {
 	nimslink::TrackId id;
@@ -630,7 +630,7 @@ void DrawTrackLinksPanel( App& app )
 				ImGui::EndPopup();
 			}
 			if( hovered && r.clips.empty() && !ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
-				ImGui::SetTooltip( "Drag onto a clip to link it to this track" );
+				Tip( "Drag onto a clip to link it to this track" );
 			draw->AddRectFilled( p0, p1, hovered ? theme::Raised : theme::Panel );
 			draw->AddLine( ImVec2( p0.x, p1.y - 0.5f ), ImVec2( p1.x, p1.y - 0.5f ), theme::Line );
 			// The deck that has it now, in its colour (filled while it plays).
@@ -775,7 +775,7 @@ void DrawTraktorPanel( App& app )
 		ImGui::PushTextWrapPos( 0 );
 		ImGui::TextDisabled( "Drag a deck onto a clip to link the clip to its track: it plays on its layer when the track plays, "
 		                     "and its opacity follows the channel's fader. Launch or stop a clip by hand on that layer and NIMS goes "
-		                     "off; press NIMS to bring the linked clips back. Every track the decks have had is in Track Links "
+		                     "off; press NIMS to bring the linked clips back. Every track the decks have had is in NIMS Links "
 		                     "(View menu)." );
 		ImGui::PopTextWrapPos();
 	}

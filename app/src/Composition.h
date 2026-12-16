@@ -150,6 +150,7 @@ struct Clip
 	std::unique_ptr< ClipPlayer > player;
 	std::unique_ptr< Fbo > generatorThumbnail;
 	std::shared_ptr< AudioVoice > audio; // the clip's sound, when it has one
+	uint64_t loadId    = 0;   // being opened by the ClipLoader (its player meanwhile is an empty one)
 	double time        = 0.0; // seconds into the movie
 	int bounceSign     = 1;
 	bool finished      = false;
@@ -159,6 +160,7 @@ struct Clip
 	float trackGain    = 1; // a linked clip's opacity follows its track's channel fader
 
 	bool Loaded() const { return player && player->Error().empty() && player->FrameCount() > 0; }
+	bool Loading() const { return loadId != 0; }
 	bool IsGenerator() const { return !generatorId.empty(); }
 	bool Empty() const { return path.empty() && generatorId.empty(); }
 	// Something that can play: a loaded movie or a live generator.

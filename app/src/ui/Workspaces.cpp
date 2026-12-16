@@ -197,6 +197,10 @@ void Workspaces::BuildDefaultIfNeeded( ImGuiID dockspace, ImVec2 size )
 		ImGuiWindowSettings* files = ImGui::FindWindowSettingsByID( ImHashStr( panel::Files ) );
 		if( files && files->DockId && !ImGui::FindWindowSettingsByID( ImHashStr( panel::Control ) ) && !ImGui::FindWindowByName( panel::Control ) )
 			ImGui::DockBuilderDockWindow( panel::Control, files->DockId );
+		// NIMS Links was Track Links: where that was docked.
+		ImGuiWindowSettings* links = ImGui::FindWindowSettingsByID( ImHashStr( "Track Links" ) );
+		if( links && links->DockId && !ImGui::FindWindowSettingsByID( ImHashStr( panel::TrackLinks ) ) && !ImGui::FindWindowByName( panel::TrackLinks ) )
+			ImGui::DockBuilderDockWindow( panel::TrackLinks, links->DockId );
 		// Before the Layers panel the layers' headers were part of Clips: it goes to Clips' left.
 		ImGuiWindowSettings* clips = ImGui::FindWindowSettingsByID( ImHashStr( panel::Clips ) );
 		ImGuiDockNode* deck        = clips && clips->DockId ? ImGui::DockBuilderGetNode( clips->DockId ) : nullptr;

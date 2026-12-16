@@ -15,6 +15,15 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 
 > **Cercasi utenti Mac.** La versione per macOS viene compilata in automatico ma **non è mai stata provata su un Mac vero**. Se puoi provarla, ogni riscontro è molto gradito, anche solo "si apre" o "non si apre": [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues).
 
+## Le novità della 2.0.4
+
+- **I progetti si aprono subito**: il deck compare all'istante e le clip arrivano una alla volta ("Loading..." nelle celle ancora in arrivo), aperte in parallelo in sottofondo mentre il programma continua a funzionare. Prima tutto il programma restava fermo finché non si aprivano tutte le clip di tutti i deck. Le clip che suonavano ripartono appena caricate, e una clip lanciata mentre si carica parte appena è pronta.
+- **Un avvio più veloce**: STLT non carica più tutti i plugin installati per Resolume (*Extra Effects*), che potevano richiedere molti secondi. I nostri effetti, STLT-CHASER compreso, arrivano con STLT; per usare anche i plugin di Resolume, aggiungi la loro cartella dal pannello Effects (*Plugin Folders*).
+- **Un installer per Windows** (`STLT-…-windows-setup.exe`): menu Start, doppio clic su un `.stltvj` per aprirlo in STLT, disinstallazione da *Impostazioni → App*. Lo zip c'è sempre.
+- **Move Clips segue le clip**: spostando le clip scelte con le frecce il deck scorre fino a loro, e trascinandole verso il bordo sinistro o destro del deck scorre da solo, così una clip va dalla colonna 30 alla colonna 1 in un solo trascinamento.
+- **NIMS Links**: il pannello Track Links ora si chiama NIMS Links, così si capisce che è di NIMS PRO LINK.
+- **Suggerimenti del mouse**: l'aiuto che compare vicino al mouse si può spegnere, con il pulsante **TIPS** accanto a Clips to (anche nel menu View e in Preferenze > Generali). Acceso di serie.
+
 ## Le novità della 2.0.3
 
 - **I preset di Resolume**: un Advanced Output con un preset caricato in Resolume si importa di nuovo (*Import Resolume*), e lo segue anche STLT-CHASER 1.3.1 incluso. Con un preset caricato, Resolume scrive in `AdvancedOutput.xml` solo il nome del preset; ora STLT legge l'impostazione dal file del preset. Grazie a [fx1114](https://github.com/fx1114) per la segnalazione.
@@ -22,7 +31,7 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 ## Le novità della 2.0.2
 
 - **L'interruttore NIMS**: un pulsante **NIMS** accanto a LINK accende e spegne NIMS PRO LINK, come Ableton Link. Un layer non resta più bloccato mentre suona una traccia collegata: se ci lanci o fermi a mano una clip, NIMS si spegne da solo; premi di nuovo NIMS e ogni clip collegata torna al punto della sua traccia.
-- **Track Links**: un pannello con tutte le tracce passate sui deck del DJ, ricordate da una serata all'altra, e la loro clip. Colleghi una clip a una traccia senza che il DJ la suoni; la X scollega. Una clip per traccia.
+- **NIMS Links**: un pannello con tutte le tracce passate sui deck del DJ, ricordate da una serata all'altra, e la loro clip. Colleghi una clip a una traccia senza che il DJ la suoni; la X scollega. Una clip per traccia.
 - **Nascondere i fader Master e Audio di un layer** (*Preferences → General*), per gli show senza audio o dove si usa solo l'opacità. Grazie a [l3lab](https://github.com/l3lab) per l'idea e il codice.
 
 ## Le novità della 2.0.1
@@ -124,7 +133,7 @@ Come Pro DJ Link di Pioneer e StageLinQ di Denon, ma per **Traktor**: i deck del
 - **Tempo.** BPM e beat di STLT seguono il deck in onda (in play, con il fader più alto), con le battute sulla griglia di Traktor.
 - **Gli stem su qualsiasi parametro.** Nel menu *Animate* di qualsiasi parametro scegli *Traktor Drums*, *Bass*, *Other*, *Vocals* o *Level*.
 - **L'interruttore NIMS.** Il pulsante **NIMS** nella barra in alto, accanto a LINK, lo accende e lo spegne come Ableton Link: acceso, le clip collegate seguono il DJ; spento, i layer sono tuoi. Se lanci o fermi a mano una clip su un layer che NIMS sta suonando, NIMS si spegne da solo, così non resti mai bloccato; premi di nuovo NIMS e ogni clip collegata torna al punto della sua traccia. Si può mappare su un tasto o un pad MIDI.
-- **Track Links.** Il pannello **Track Links** elenca tutte le tracce passate sui deck del DJ, ricordate da una serata all'altra, con la loro clip. Trascina una traccia su una clip per collegarla senza che il DJ la suoni; la **X** scollega (anche su ogni deck del pannello Traktor). Una traccia ha una sola clip: collegarla a un'altra clip sostituisce il collegamento vecchio.
+- **NIMS Links.** Il pannello **NIMS Links** elenca tutte le tracce passate sui deck del DJ, ricordate da una serata all'altra, con la loro clip. Trascina una traccia su una clip per collegarla senza che il DJ la suoni; la **X** scollega (anche su ogni deck del pannello Traktor). Una traccia ha una sola clip: collegarla a un'altra clip sostituisce il collegamento vecchio.
 
 <img src="docs/images/nimslink-transmitter.webp" alt="Il trasmettitore NIMS PRO LINK: le spie di Traktor, della rete e dei VJ collegati, poi i quattro deck, con Kerala in play e il suo visual in onda" width="440" align="right">
 
@@ -159,7 +168,7 @@ Tutto il resto, dalle scorciatoie agli indirizzi OSC fino alla conversione delle
 
 Scarica il file per il tuo sistema dall'**[ultima release](https://github.com/alfonsostillet/STLT/releases/latest)**. I programmi non sono firmati, quindi la prima volta il sistema può avvisarti.
 
-- **Windows**: estrai tutta la cartella e avvia `STLT.exe`. Se Windows ti avvisa, scegli *Ulteriori informazioni → Esegui comunque*.
+- **Windows**: avvia `STLT-…-windows-setup.exe`. Installa STLT solo per te senza chiedere un amministratore (o per tutti, se scegli così), lo mette nel menu Start, apre le composizioni `.stltvj` con un doppio clic e si toglie da *Impostazioni → App*. Se Windows ti avvisa, scegli *Ulteriori informazioni → Esegui comunque*. Preferisci senza installer? `STLT-…-windows.zip` è lo stesso programma: estrai tutta la cartella e avvia `STLT.exe`.
 - **macOS** (Apple Silicon, per ora non provato): estrai e sposta `STLT.app` dove vuoi. La prima volta aprila col tasto destro → *Apri*, oppure da *Impostazioni di Sistema → Privacy e sicurezza → Apri comunque*.
 - **Linux** (compilato su Ubuntu 24.04): estrai e avvia `stlt`. Usa le librerie FFmpeg, GLEW e GTK 3 del sistema.
 - **Trasmettitore NIMS PRO LINK**, per il computer del DJ (Windows o macOS): `NIMSProLink-…-windows.zip` contiene `NIMSProLink.exe`, e `NIMSProLink-…-macos.zip` contiene `NIMS PRO LINK.app`.
@@ -191,4 +200,4 @@ GPL-3.0: vedi [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.
 
 ## Su questa versione
 
-Questa è la versione 2.0.3: la 2.0 con un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e Track Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).
+Questa è la versione 2.0.4: la 2.0 con i progetti che si aprono subito, un avvio più veloce, un installer per Windows, un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e NIMS Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).

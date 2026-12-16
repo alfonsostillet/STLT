@@ -28,7 +28,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -42,7 +42,7 @@ jobs:
       # macOS links a small static FFmpeg built from source; it only changes with the script, so it is cached.
       - name: Cache FFmpeg
         if: runner.os == 'macOS'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/ffmpeg
           key: ffmpeg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/scripts/build-ffmpeg.sh') }}
@@ -86,7 +86,7 @@ jobs:
             nm -gU -arch arm64 "$binary" | grep -q " _plugMain$" || { echo "::error::$bundle does not export plugMain"; exit 1; }
           done
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -185,19 +185,54 @@ jobs:
           cp mesa/x64/*.dll smoke/STLT/
           python app/tests/smoke.py smoke/STLT/STLT.exe app/tests/fixtures
 
+      # The installer (Inno Setup) from the same folder, tried at once: installed for this user without a prompt,
+      # its files and the .stltvj association checked, then uninstalled and checked gone.
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        env:
+          MSYS2_ARG_CONV_EXCL: '*' # Git Bash would turn the installer's /OPTIONS into paths
+        run: |
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress; fi
+          V="${{ inputs.release }}"
+          V="${V#v}"
+          if [ -z "$V" ]; then V=$(sed -n 's/^set(STLT_VERSION "\([^"]*\)".*/\1/p' app/CMakeLists.txt); fi
+          "$ISCC" /Q "/DAppVersion=$V" "/DSourceDir=$(cygpath -w "$PWD/package/STLT")" "/DOutputDir=$(cygpath -w "$PWD")" "$(cygpath -w "$PWD/app/installer/stlt.iss")"
+          ls -l STLT-windows-setup.exe
+          DIR="$RUNNER_TEMP/stlt-installed"
+          ./STLT-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /NORESTART "/DIR=$(cygpath -w "$DIR")"
+          test -f "$DIR/STLT.exe"
+          test -f "$DIR/chaser/STLT-CHASER.exe"
+          test -d "$DIR/isf"
+          ls "$DIR"/plugins/*.dll
+          reg query 'HKCU\Software\Classes\STLT.Composition\shell\open\command'
+          reg query 'HKCU\Software\Classes\.stltvj'
+          # The uninstaller hands over to a copy of itself and returns at once: wait for the files to go.
+          "$DIR/unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          for i in $(seq 1 60); do [ -f "$DIR/STLT.exe" ] || break; sleep 1; done
+          test ! -f "$DIR/STLT.exe"
+          if reg query 'HKCU\Software\Classes\STLT.Composition' 2>/dev/null; then echo "::error::the association is still there"; exit 1; fi
+
       - name: Smoke test (Linux, virtual screen)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -y xvfb
           xvfb-run -a -s "-screen 0 1920x1080x24" python3 app/tests/smoke.py package/STLT/stlt app/tests/fixtures
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: STLT-${{ matrix.artifact }}
           path: STLT-${{ matrix.artifact }}.*
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: STLT-windows-setup
+          path: STLT-windows-setup.exe
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
         if: runner.os != 'Linux'
         with:
           name: NIMSProLink-${{ matrix.artifact }}
@@ -212,7 +247,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build with AddressSanitizer
         run: |
@@ -237,9 +272,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
@@ -249,13 +284,14 @@ jobs:
           V="${{ inputs.release || github.ref_name }}"
           mkdir -p release
           mv artifacts/STLT-windows.zip "release/STLT-$V-windows.zip"
+          mv artifacts/STLT-windows-setup.exe "release/STLT-$V-windows-setup.exe"
           mv artifacts/STLT-linux.tar.gz "release/STLT-$V-linux.tar.gz"
           if [ -f artifacts/STLT-macos.zip ]; then mv artifacts/STLT-macos.zip "release/STLT-$V-macos.zip"; fi
           if [ -f artifacts/NIMSProLink-windows.zip ]; then mv artifacts/NIMSProLink-windows.zip "release/NIMSProLink-$V-windows.zip"; fi
           if [ -f artifacts/NIMSProLink-macos.zip ]; then mv artifacts/NIMSProLink-macos.zip "release/NIMSProLink-$V-macos.zip"; fi
           ls -l release
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}

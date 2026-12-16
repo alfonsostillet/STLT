@@ -1,4 +1,5 @@
 #include "ui/Widgets.h"
+#include <cstdarg>
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -6,6 +7,18 @@
 
 namespace stltvj
 {
+bool TipsShown = true;
+
+void Tip( const char* format, ... )
+{
+	if( !TipsShown )
+		return;
+	va_list args;
+	va_start( args, format );
+	ImGui::SetTooltipV( format, args );
+	va_end( args );
+}
+
 bool FilledSlider( const char* label, float* value, float min, float max, const char* format, ImGuiSliderFlags flags )
 {
 	// The frame is drawn here, under ImGui's own slider (whose background is made transparent): where the slider

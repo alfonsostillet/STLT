@@ -45,8 +45,8 @@ public:
 	void Restore( EffectSlot& slot ) const;
 	void Restore( EffectChain& chain ) const;
 
-	// The folders scanned by default: the app's own plugin and ISF folders, the system's ISF folder (shared with
-	// VDMX and other ISF hosts) and Resolume's Extra Effects folders.
+	// The folders scanned by default: the app's own plugin and ISF folders, and the system's ISF folder (shared
+	// with VDMX and other ISF hosts).
 	static std::vector< std::string > DefaultFolders( const std::string& configDir );
 
 private:

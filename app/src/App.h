@@ -15,6 +15,7 @@
 #include "control/Feedback.h"
 #include "control/RemoteInputs.h"
 #include "fx/EffectRegistry.h"
+#include "render/ClipLoader.h"
 #include "render/Compositor.h"
 #include "render/Fbo.h"
 #include "render/FrameClock.h"
@@ -51,6 +52,7 @@ struct LaunchOptions
 	std::vector< EffectArg > effects; // --fx scope=effect-id
 	std::vector< std::pair< int, int > > launches; // --launch layer,column: clips of the restored session
 	bool fresh = false;               // ignore the last session
+	std::string composition;          // a composition to open at start (instead of the last session)
 	bool listEffects = false;         // print the effect ids and plugin problems at start
 	bool checkIsf    = false;         // --check-isf [FOLDER]: build and run every ISF shader found, then quit
 	std::string isfFolder;            // and those in this folder too
@@ -127,8 +129,13 @@ public:
 	void PasteEffects();
 	bool HasClipboardClip() const { return clipboard != nullptr; }
 	bool HasClipboardEffects() const { return effectsClipboard != nullptr; }
-	// Players, sounds, effects and sources of a clip made from saved settings (a copy, a paste).
-	void PrepareClip( Clip& clip );
+	// Players, sounds, effects and sources of a clip made from saved settings (a copy, a paste). Later: its movie
+	// and sound open in the background (RequestClip) instead of now.
+	void PrepareClip( Clip& clip, bool later = false );
+	// Has the ClipLoader open a clip's movie and sound; it shows as loading until TakeLoadedClips puts them in.
+	void RequestClip( Clip& clip, bool urgent = false, bool soundAlone = false );
+	void TakeLoadedClips();
+	Clip* LoadingClip( uint64_t id );
 	std::unique_ptr< Clip > clipboard, effectsClipboard;
 	// The timeline: clips placed in time on tracks (see Timeline). Its playhead runs in either view.
 	void TimelinePlay( bool play );
@@ -139,7 +146,7 @@ public:
 	int AddTimelineClip( int track, double start, Clip clip );
 	int AddTimelineFile( int track, double start, const std::string& path );
 	void UpdateTimeline( double dt );
-	void PrepareTimelineClip( TimelineClip& clip );
+	void PrepareTimelineClip( TimelineClip& clip, bool later = false );
 	// A clip's trigger pressed (`down`) or released: a click on its picture, its key, MIDI pad or OSC message. What
 	// it does depends on the clip's trigger style: Normal launches, Toggle launches or stops, Piano plays while held.
 	void TriggerClip( int row, int column, bool down );
@@ -307,7 +314,7 @@ public:
 	// Unlinks every clip linked to `track`.
 	void UnlinkTrack( nimslink::TrackId track );
 	// The tracks the decks have had, remembered between sessions (traktor-tracks.json in the settings folder) for the
-	// Track Links panel.
+	// NIMS Links panel.
 	nimslink::TrackLibrary trackLibrary;
 	bool trackLibraryLoaded = false;
 	std::map< std::pair< uint32_t, int >, std::string > linkRemembered; // by transmitter and deck: what was last remembered
@@ -333,6 +340,23 @@ public:
 	// Panel state.
 	Composition composition;
 	Compositor compositor;
+	std::unique_ptr< ClipLoader > clipLoader;
+	// The clips that played when the composition was saved: they play again once loaded (if their layer is free).
+	struct Resume
+	{
+		uint64_t id = 0;
+		int layer = -1, deck = 0, row = -1, column = -1;
+	};
+	std::vector< Resume > resumes;
+	// The composition being opened: its report waits for its clips.
+	struct Opening
+	{
+		std::string path;
+		int clips = 0, loaded = 0, failures = 0;
+		double start = 0, workerSeconds = 0;
+		bool active = false;
+	};
+	Opening opening;
 	std::unique_ptr< EffectRegistry > registry;
 	std::vector< std::string > extraPluginFolders; // added by the user, besides the default ones
 	FrameInfo frame;

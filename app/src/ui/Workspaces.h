@@ -44,7 +44,7 @@ constexpr const char* Effects            = "Effects";
 constexpr const char* Control            = "Shortcuts"; // keyboard, MIDI and OSC
 constexpr const char* AdvancedOutput     = "Advanced Output";
 constexpr const char* Traktor            = "Traktor"; // NIMS PRO LINK: the DJs' decks
-constexpr const char* TrackLinks         = "Track Links"; // NIMS PRO LINK: the tracks and their clips
+constexpr const char* TrackLinks         = "NIMS Links"; // NIMS PRO LINK: the tracks and their clips (was "Track Links")
 }
 
 // Named workspaces: snapshots of where every panel is docked, floating, sized and shown.

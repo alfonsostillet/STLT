@@ -256,7 +256,7 @@ bool SmallToggle( const char* label, bool on, ImU32 colour, const char* tip )
 	bool pressed = ImGui::SmallButton( label );
 	ImGui::PopStyleColor( 2 );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "%s", tip );
+		Tip( "%s", tip );
 	return pressed;
 }
 
@@ -268,18 +268,18 @@ void Toolbar( App& app )
 	if( IconButton( "##tlStart", Icon::Previous ) )
 		t.Locate( 0 );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "To the start" );
+		Tip( "To the start" );
 	ImGui::SameLine();
 	if( IconButton( "##tlPlay", t.playing ? Icon::Pause : Icon::Play, t.playing ) )
 		app.TimelinePlay( !t.playing );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Play / pause the timeline (Space)" );
+		Tip( "Play / pause the timeline (Space)" );
 	MapTarget( app, "/timeline/play" );
 	ImGui::SameLine();
 	if( IconButton( "##tlStop", Icon::Stop ) )
 		app.TimelineStop();
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Stop; again: back to the start" );
+		Tip( "Stop; again: back to the start" );
 	MapTarget( app, "/timeline/stop" );
 
 	// Where the playhead is: bars and beats, and the show's timecode.
@@ -302,7 +302,7 @@ void Toolbar( App& app )
 	if( ImGui::DragFloat( "##tlBpm", &bpm, 0.1f, 20.0f, 500.0f, "%.2f BPM" ) )
 		t.bpm = std::clamp( (double)bpm, 20.0, 500.0 );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "The show's tempo: the ruler's bars and beats and the snap (the musicians' click)" );
+		Tip( "The show's tempo: the ruler's bars and beats and the snap (the musicians' click)" );
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth( Ui( 54 ) );
 	char metre[ 48 ];
@@ -332,7 +332,7 @@ void Toolbar( App& app )
 		ImGui::EndCombo();
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Frames per second of the timecode" );
+		Tip( "Frames per second of the timecode" );
 
 	// TC: the playhead follows the timecode coming in (the source is in Preferences > Sync), the timeline's 0
 	// being the timecode in the field next to it. Lit while it follows; amber while it waits for the timecode.
@@ -352,7 +352,7 @@ void Toolbar( App& app )
 		if( ImGui::IsItemHovered() )
 		{
 			std::string status = app.timecode.Status();
-			ImGui::SetTooltip( "Follow the timecode: the playhead goes where the timecode coming in says, and plays and "
+			Tip( "Follow the timecode: the playhead goes where the timecode coming in says, and plays and "
 			                   "stops with it.\n%s",
 			                   noSource ? "Choose its source (LTC, MTC or Art-Net) in Preferences > Sync." : status.c_str() );
 		}
@@ -375,7 +375,7 @@ void Toolbar( App& app )
 			}
 			ImGui::PopFont();
 			if( ImGui::IsItemHovered() )
-				ImGui::SetTooltip( "The timecode at the timeline's start (shows often begin at 01:00:00:00)" );
+				Tip( "The timecode at the timeline's start (shows often begin at 01:00:00:00)" );
 			ImGui::SameLine( 0, Ui( 4 ) );
 			TimecodeReceiver::State in = app.timecode.At( TempoSync::Now(), 0 );
 			ImGui::BeginDisabled( !in.present );
@@ -396,7 +396,7 @@ void Toolbar( App& app )
 			}
 			ImGui::EndDisabled();
 			if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
-				ImGui::SetTooltip( "The timecode coming in now goes where the playhead is" );
+				Tip( "The timecode coming in now goes where the playhead is" );
 			if( locked || ( on && !noSource ) )
 			{
 				ImGui::SameLine( 0, Ui( 6 ) );
@@ -422,16 +422,16 @@ void Toolbar( App& app )
 		ImGui::EndCombo();
 	}
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Clips and blocks land on beats or bars (hold Shift while dragging to place freely)" );
+		Tip( "Clips and blocks land on beats or bars (hold Shift while dragging to place freely)" );
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth( Ui( 90 ) );
 	ImGui::SliderFloat( "##tlZoom", &state.zoom, 2.0f, 400.0f, "Zoom %.0f", ImGuiSliderFlags_Logarithmic );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Zoom (or Ctrl + mouse wheel over the tracks)" );
+		Tip( "Zoom (or Ctrl + mouse wheel over the tracks)" );
 	ImGui::SameLine();
 	ImGui::Checkbox( "Follow", &state.follow );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "The view follows the playhead while it plays" );
+		Tip( "The view follows the playhead while it plays" );
 
 	ImGui::SameLine( 0, Ui( 14 ) );
 	if( ImGui::Button( "+ Video Track" ) )
@@ -443,7 +443,7 @@ void Toolbar( App& app )
 	if( ImGui::Button( "+ Block" ) )
 		AddBlock( app );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "A block (a song) from the playhead: its cue starts it, its end action decides what follows.\nOr drag on the block lane." );
+		Tip( "A block (a song) from the playhead: its cue starts it, its end action decides what follows.\nOr drag on the block lane." );
 }
 
 void CueStrip( App& app )
@@ -455,13 +455,13 @@ void CueStrip( App& app )
 	if( IconButton( "##tlPrevCue", Icon::Previous ) )
 		app.TimelineNextCue( -1 );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Previous cue (Left arrow)" );
+		Tip( "Previous cue (Left arrow)" );
 	MapTarget( app, "/timeline/prevcue" );
 	ImGui::SameLine();
 	if( IconButton( "##tlNextCue", Icon::Next ) )
 		app.TimelineNextCue( 1 );
 	if( ImGui::IsItemHovered() )
-		ImGui::SetTooltip( "Next cue (Right arrow)" );
+		Tip( "Next cue (Right arrow)" );
 	MapTarget( app, "/timeline/nextcue" );
 	if( t.blocks.empty() )
 	{
@@ -489,7 +489,7 @@ void CueStrip( App& app )
 			ImGui::GetWindowDrawList()->AddRect( a, c, theme::Selected, ImGui::GetStyle().FrameRounding, 0, Ui( 2 ) );
 		}
 		if( ImGui::IsItemHovered() && !app.learning )
-			ImGui::SetTooltip( "Cue %d: %s from %s, then %s", i + 1, b.name.c_str(), t.BarsBeats( b.start ).c_str(),
+			Tip( "Cue %d: %s from %s, then %s", i + 1, b.name.c_str(), t.BarsBeats( b.start ).c_str(),
 			                   b.endAction == BlockEnd::Next   ? "plays on"
 			                   : b.endAction == BlockEnd::Loop ? "loops"
 			                   : b.endAction == BlockEnd::Hold ? "holds its last frame"
@@ -582,7 +582,7 @@ void TrackHeader( App& app, int k, ImVec2 pos, ImVec2 size )
 		draw->AddTriangleFilled( ImVec2( at.x + width - Ui( 12 ), at.y + h / 2 - Ui( 2 ) ), ImVec2( at.x + width - Ui( 4 ), at.y + h / 2 - Ui( 2 ) ),
 		                         ImVec2( at.x + width - Ui( 8 ), at.y + h / 2 + Ui( 3 ) ), theme::TextDim );
 		if( hot )
-			ImGui::SetTooltip( "Goes to: %s\nClick to send this track to one screen, or to all of them (the composition).\nThe screens are those "
+			Tip( "Goes to: %s\nClick to send this track to one screen, or to all of them (the composition).\nThe screens are those "
 			                   "of the Advanced Output's Timeline setup.",
 			                   PictureName( app, track.output ).c_str() );
 		if( ImGui::IsItemClicked( ImGuiMouseButton_Left ) )
@@ -681,7 +681,7 @@ void TrackHeader( App& app, int k, ImVec2 pos, ImVec2 size )
 		state.renameFocus = true;
 	}
 	if( ImGui::IsItemHovered() && state.renaming != k && !ImGui::IsPopupOpen( "##trackMenu" ) && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) && !app.learning )
-		ImGui::SetTooltip( "%s\nDouble-click: rename. Drag onto another %s track: move it there. Right-click: menu", track.name.c_str(), track.audio ? "audio" : "video" );
+		Tip( "%s\nDouble-click: rename. Drag onto another %s track: move it there. Right-click: menu", track.name.c_str(), track.audio ? "audio" : "video" );
 	if( ImGui::BeginDragDropSource( ImGuiDragDropFlags_SourceNoPreviewTooltip ) )
 	{
 		ImGui::SetDragDropPayload( kTrackPayload, &k, sizeof( int ) );
@@ -878,7 +878,7 @@ void Lanes( App& app, float height )
 			{
 				draw->PushClipRect( ImVec2( laneLeft, laneTop ), ImVec2( viewRight, viewBottom ), true );
 				ImU32 body = track.audio ? IM_COL32( 46, 92, 64, 255 ) : IM_COL32( 52, 70, 96, 255 );
-				if( !tc.clip.Loaded() && !tc.clip.generator && !tc.clip.audio )
+				if( !tc.clip.Loaded() && !tc.clip.generator && !tc.clip.audio && !tc.clip.Loading() )
 					body = IM_COL32( 110, 40, 44, 255 ); // missing media
 				draw->AddRectFilled( a, b, dragged && !state.copy ? ( body & 0x00FFFFFF ) | 0x60000000 : body, Ui( 3 ) );
 				// The picture at its start, and the name.
@@ -1009,7 +1009,7 @@ void Lanes( App& app, float height )
 				if( hovered && ImGui::IsMouseDoubleClicked( ImGuiMouseButton_Left ) && keyHit < 0 )
 					t.Locate( tc.start );
 				if( hovered && state.drag == Drag::None && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) && !app.learning )
-					ImGui::SetTooltip( "%s\n%s - %s (%.2f s)\nDrag: move (Alt: copy, Shift: off the grid); edges: trim\nDouble-click: playhead here; "
+					Tip( "%s\n%s - %s (%.2f s)\nDrag: move (Alt: copy, Shift: off the grid); edges: trim\nDouble-click: playhead here; "
 					                   "right-click: menu",
 					                   tc.clip.name.c_str(), t.BarsBeats( tc.start ).c_str(), t.BarsBeats( tc.End() ).c_str(), tc.length );
 				if( ( keyHit < 0 || ImGui::IsPopupOpen( "##clipMenu" ) ) && ImGui::BeginPopupContextItem( "##clipMenu" ) )
@@ -1023,7 +1023,7 @@ void Lanes( App& app, float height )
 					if( ImGui::MenuItem( "Loop the Media", nullptr, loop ) )
 						tc.clip.playMode = loop ? PlayMode::Once : PlayMode::Loop;
 					if( ImGui::IsItemHovered() )
-						ImGui::SetTooltip( "When the clip is longer than its media: start the media again, or hold its last frame" );
+						Tip( "When the clip is longer than its media: start the media again, or hold its last frame" );
 					if( ImGui::MenuItem( "Fit to Media" ) && tc.MediaDuration() > 0 )
 					{
 						double out = tc.clip.outPoint >= 0 ? tc.clip.outPoint : tc.MediaDuration();
@@ -1138,7 +1138,7 @@ void Lanes( App& app, float height )
 			ImGui::EndPopup();
 		}
 		if( hovered && state.drag == Drag::None )
-			ImGui::SetTooltip( "Volume %.0f %% at %s\nDouble-click: a point; drag a point (Shift: off the grid); right-click: curve, delete",
+			Tip( "Volume %.0f %% at %s\nDouble-click: a point; drag a point (Shift: off the grid); right-click: curve, delete",
 			                   track.VolumeAt( timeAt( io.MousePos.x ) ) * 100, t.BarsBeats( timeAt( io.MousePos.x ) ).c_str() );
 		ImGui::PopID();
 	}
@@ -1157,7 +1157,7 @@ void Lanes( App& app, float height )
 			keys[ n ].time  = std::clamp( Snapped( t, timeAt( io.MousePos.x ), freeDrag ), lo, std::max( lo, hi ) );
 			keys[ n ].value = std::clamp( ( bottom - io.MousePos.y ) / std::max( bottom - top, 1.0f ), 0.0f, 1.0f );
 			state.keyMoved  = true;
-			ImGui::SetTooltip( "Volume %.0f %% at %s", keys[ n ].value * 100, t.BarsBeats( keys[ n ].time ).c_str() );
+			Tip( "Volume %.0f %% at %s", keys[ n ].value * 100, t.BarsBeats( keys[ n ].time ).c_str() );
 		}
 		if( !ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
 			state.drag = Drag::None;
@@ -1178,7 +1178,7 @@ void Lanes( App& app, float height )
 				state.keyMoved = true;
 			}
 			if( state.keyMoved )
-				ImGui::SetTooltip( "Keyframe at %s", t.BarsBeats( tc.start + state.keyFrom ).c_str() );
+				Tip( "Keyframe at %s", t.BarsBeats( tc.start + state.keyFrom ).c_str() );
 			if( !ImGui::IsMouseDown( ImGuiMouseButton_Left ) && !state.keyMoved )
 				t.Locate( tc.start + state.keyFrom );
 		}
@@ -1234,7 +1234,7 @@ void Lanes( App& app, float height )
 					draw->AddRectFilled( a, b, ( theme::Accent & 0x00FFFFFF ) | 0x32000000, Ui( 3 ) );
 					draw->AddRect( a, b, theme::Accent, Ui( 3 ), 0, Ui( 2 ) );
 					draw->PopClipRect();
-					ImGui::SetTooltip( "%s%s at %s", state.copy ? "Copy " : "", tc.clip.name.c_str(), t.BarsBeats( state.targetStart ).c_str() );
+					Tip( "%s%s at %s", state.copy ? "Copy " : "", tc.clip.name.c_str(), t.BarsBeats( state.targetStart ).c_str() );
 				}
 			}
 		}
@@ -1354,7 +1354,7 @@ void Lanes( App& app, float height )
 	else if( state.drag == Drag::Scrub )
 		state.drag = Drag::None;
 	if( ImGui::IsItemHovered() && !app.learning )
-		ImGui::SetTooltip( "%s  %s\nClick or drag: move the playhead", t.BarsBeats( timeAt( io.MousePos.x ) ).c_str(), t.Timecode( timeAt( io.MousePos.x ) ).c_str() );
+		Tip( "%s  %s\nClick or drag: move the playhead", t.BarsBeats( timeAt( io.MousePos.x ) ).c_str(), t.Timecode( timeAt( io.MousePos.x ) ).c_str() );
 
 	// The block lane: each block a coloured region with its name and end action. Drag a free part to draw a new
 	// block; drag a block to move it, its edges to resize it.
@@ -1369,7 +1369,7 @@ void Lanes( App& app, float height )
 		state.newStart = state.newEnd = Snapped( t, timeAt( io.MousePos.x ), freeDrag );
 	}
 	if( ImGui::IsItemHovered() && state.drag == Drag::None && !app.learning )
-		ImGui::SetTooltip( "Drag here to make a block (a song); each block is a cue" );
+		Tip( "Drag here to make a block (a song); each block is a cue" );
 	ImGui::PushClipRect( ImVec2( laneLeft, laneY ), ImVec2( viewRight, laneY + blockH ), true );
 	for( int i = 0; i < (int)t.blocks.size(); ++i )
 	{
@@ -1407,7 +1407,7 @@ void Lanes( App& app, float height )
 		if( ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked( ImGuiMouseButton_Left ) )
 			app.TimelineCue( i );
 		if( ImGui::IsItemHovered() && state.drag == Drag::None && !app.learning && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-			ImGui::SetTooltip( "Cue %d: %s (%s - %s), then %s\nDouble-click: play it; drag: move; edges: resize; right-click: name, end, colour", i + 1,
+			Tip( "Cue %d: %s (%s - %s), then %s\nDouble-click: play it; drag: move; edges: resize; right-click: name, end, colour", i + 1,
 			                   bk.name.c_str(), t.BarsBeats( bk.start ).c_str(), t.BarsBeats( bk.end ).c_str(), BlockEndName( bk.endAction ) );
 		if( ImGui::BeginPopupContextItem( "##blockMenu" ) )
 		{
@@ -1539,7 +1539,7 @@ bool KeyButton( const char* id, bool onKey, bool animated, bool enabled, const c
 	else
 		draw->AddQuad( q[ 0 ], q[ 1 ], q[ 2 ], q[ 3 ], ink, Ui( 1.5f ) );
 	if( hovered )
-		ImGui::SetTooltip( "%s", tip );
+		Tip( "%s", tip );
 	return clicked && enabled;
 }
 
@@ -1743,7 +1743,7 @@ void Inspector( App& app )
 					ImGui::EndCombo();
 				}
 				if( ImGui::IsItemHovered() )
-					ImGui::SetTooltip( "How the values travel from the keyframes at the playhead to the next ones" );
+					Tip( "How the values travel from the keyframes at the playhead to the next ones" );
 			}
 			ImGui::PushTextWrapPos( 0 );
 			ImGui::TextDisabled( "Press a diamond to set a keyframe at the playhead; move the playhead and change the value for the next. "

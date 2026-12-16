@@ -59,23 +59,22 @@ bool ClipPlayer::Open( const std::string& path )
 	return true;
 }
 
-bool ClipPlayer::Activate()
+// Allocates the textures, empty or holding `pixels` (a whole frame in the layout).
+void ClipPlayer::CreateTextures( const uint8_t* pixels )
 {
-	if( Active() )
-		return true;
-	if( !source || !layout.planeCount )
-		return false;
-
+	glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
 	glPixelStorei( GL_UNPACK_ALIGNMENT, 1 );
-	// Compressed textures are created from zeros: one buffer for every player, grown when needed, so a launch
-	// allocates nothing.
+	// Without pixels, compressed textures are created from zeros: one buffer for every player, grown when needed,
+	// so a launch allocates nothing.
 	static std::vector< uint8_t > zeros;
-	for( unsigned i = 0; i < layout.planeCount; ++i )
-		if( zeros.size() < layout.planes[ i ].bytes )
-			zeros.assign( layout.planes[ i ].bytes, 0 );
+	if( !pixels )
+		for( unsigned i = 0; i < layout.planeCount; ++i )
+			if( zeros.size() < layout.planes[ i ].bytes )
+				zeros.assign( layout.planes[ i ].bytes, 0 );
 	for( unsigned i = 0; i < layout.planeCount; ++i )
 	{
 		const Plane& plane = layout.planes[ i ];
+		const uint8_t* data = pixels ? pixels + plane.offset : nullptr;
 		glGenTextures( 1, &textures[ i ] );
 		glBindTexture( GL_TEXTURE_2D, textures[ i ] );
 		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
@@ -86,25 +85,68 @@ bool ClipPlayer::Activate()
 		{
 		case PlaneFormat::Compressed:
 			internalFormats[ i ] = GlFormat( plane.compressedFormat );
-			glCompressedTexImage2D( GL_TEXTURE_2D, 0, internalFormats[ i ], plane.width, plane.height, 0, (GLsizei)plane.bytes, zeros.data() );
+			glCompressedTexImage2D( GL_TEXTURE_2D, 0, internalFormats[ i ], plane.width, plane.height, 0, (GLsizei)plane.bytes, data ? data : zeros.data() );
 			break;
 		case PlaneFormat::R8:
 			internalFormats[ i ] = GL_R8;
-			glTexImage2D( GL_TEXTURE_2D, 0, GL_R8, plane.width, plane.height, 0, GL_RED, GL_UNSIGNED_BYTE, nullptr );
+			glTexImage2D( GL_TEXTURE_2D, 0, GL_R8, plane.width, plane.height, 0, GL_RED, GL_UNSIGNED_BYTE, data );
 			break;
 		case PlaneFormat::RG8:
 			internalFormats[ i ] = GL_RG8;
-			glTexImage2D( GL_TEXTURE_2D, 0, GL_RG8, plane.width, plane.height, 0, GL_RG, GL_UNSIGNED_BYTE, nullptr );
+			glTexImage2D( GL_TEXTURE_2D, 0, GL_RG8, plane.width, plane.height, 0, GL_RG, GL_UNSIGNED_BYTE, data );
 			break;
 		case PlaneFormat::RGBA8:
 			internalFormats[ i ] = GL_RGBA8;
-			glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, plane.width, plane.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr );
+			glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, plane.width, plane.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data );
 			break;
 		}
 	}
 	glBindTexture( GL_TEXTURE_2D, 0 );
 	glPixelStorei( GL_UNPACK_ALIGNMENT, 4 );
+}
 
+bool ClipPlayer::DecodeFirstFrame( std::vector< uint8_t >& pixels )
+{
+	pixels.clear();
+	if( !source || !layout.totalBytes || Active() )
+		return false;
+	pixels.resize( layout.totalBytes );
+	if( !DecodeInto( 0, pixels.data() ) )
+	{
+		pixels.clear();
+		return false;
+	}
+	return true;
+}
+
+bool ClipPlayer::ShowPixels( const uint8_t* pixels )
+{
+	if( Active() || !source || !layout.planeCount || !pixels )
+		return false;
+	ReleasePixels();
+	CreateTextures( pixels );
+	shownFrame = 0;
+	return true;
+}
+
+void ClipPlayer::ReleasePixels()
+{
+	if( Active() || !textures[ 0 ] )
+		return;
+	glDeleteTextures( 3, textures );
+	textures[ 0 ] = textures[ 1 ] = textures[ 2 ] = 0;
+	shownFrame                    = -1;
+}
+
+bool ClipPlayer::Activate()
+{
+	if( Active() )
+		return true;
+	if( !source || !layout.planeCount )
+		return false;
+
+	if( !textures[ 0 ] )
+		CreateTextures( nullptr );
 	glBindBuffer( GL_PIXEL_UNPACK_BUFFER, 0 );
 	for( Slot& slot : slots )
 	{

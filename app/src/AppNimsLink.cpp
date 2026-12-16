@@ -130,7 +130,7 @@ void App::UpdateNimsLink( double dt )
 	// The decks as they are when this frame shows (the picture comes out later: Preferences > Sync > Latency).
 	linkSources = nimslink.Sources( now + prefs.syncLatencyMs / 1000.0 );
 
-	// Every track a deck has is remembered, for linking clips to it later without the DJ playing it (Track Links).
+	// Every track a deck has is remembered, for linking clips to it later without the DJ playing it (NIMS Links).
 	if( !trackLibraryLoaded )
 	{
 		trackLibraryLoaded = true;

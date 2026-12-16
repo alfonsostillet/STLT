@@ -65,10 +65,8 @@ std::vector< std::string > EffectRegistry::DefaultFolders( const std::string& co
 	folders.push_back( "/Library/Graphics/ISF" );
 	folders.push_back( ( fs::u8path( HomeDirectory() ) / "Library" / "Graphics" / "ISF" ).u8string() );
 #endif
-	fs::path documents = fs::u8path( DocumentsDirectory() );
-	// Plugins installed for Resolume, such as STLT-CHASER, work here too.
-	folders.push_back( ( documents / "Resolume Arena" / "Extra Effects" ).u8string() );
-	folders.push_back( ( documents / "Resolume Avenue" / "Extra Effects" ).u8string() );
+	// Not Resolume's Extra Effects folders: STLT-CHASER comes in our own plugins folder, and loading every plugin
+	// installed for Resolume made the start take many seconds. Who wants them adds that folder in the Effects panel.
 	return folders;
 }
 

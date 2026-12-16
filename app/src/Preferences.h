@@ -20,6 +20,7 @@ struct Preferences
 	// the Layer panel's sliders stay.
 	bool showLayerMasterFader = true;
 	bool showLayerAudioFader  = true;
+	bool showTips             = true; // the help that shows by the mouse when it rests on something
 	// The size of the whole interface (View > Zoom In/Out, Ctrl + and Ctrl -), on top of the display's own scale:
 	// smaller on a small laptop, bigger on a large monitor. Kept per computer, not per workspace.
 	float interfaceScale = 1.0f;

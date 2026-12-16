@@ -55,6 +55,13 @@ public:
 	void Deactivate();
 	bool Active() const { return !threads.empty(); }
 
+	// Any thread, before Activate: decodes frame 0 into `pixels` (in Layout()), for a thumbnail.
+	bool DecodeFirstFrame( std::vector< uint8_t >& pixels );
+	// GL thread, while not active: textures holding these pixels (DecodeFirstFrame's), to draw once; no pixel buffer
+	// and no decoder thread. ReleasePixels frees them (so does Activate's Deactivate).
+	bool ShowPixels( const uint8_t* pixels );
+	void ReleasePixels();
+
 	// GL thread, once per rendered frame: shows `frame` as soon as it is decoded and decodes ahead
 	// in `direction` (+1 forward, -1 backward, 0 paused).
 	void Update( int64_t frame, int direction );
@@ -100,6 +107,7 @@ private:
 	bool DecodeInto( int64_t frame, uint8_t* destination );
 	void Upload( Slot& slot );
 	void Remap( Slot& slot );
+	void CreateTextures( const uint8_t* pixels );
 
 	std::unique_ptr< FrameSource > source;
 	FrameLayout layout;

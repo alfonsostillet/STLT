@@ -3,9 +3,9 @@ cmake_minimum_required(VERSION 3.20)
 # STLT: a live video player built around HAP, dockable panels, FFGL and ISF effects, a timeline and slice mapping.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Oldest macOS the app runs on")
 
-project(STLT VERSION 2.0.3 LANGUAGES C CXX)
+project(STLT VERSION 2.0.4 LANGUAGES C CXX)
 # The version shown in the app and given to plugins (a release's tag without the v: 1.0.0).
-set(STLT_VERSION "2.0.3" CACHE STRING "The version the app reports")
+set(STLT_VERSION "2.0.4" CACHE STRING "The version the app reports")
 # Objective-C for Syphon and the macOS bits of the dependencies: enabled here, before any of them, or a
 # dependency enabling it in its own folder first would leave this one without the compile rules.
 if(APPLE)
@@ -256,6 +256,7 @@ add_library(stltvj-core STATIC
     src/gl/Program.cpp
     src/gl/Program.h
     src/render/ClipPlayer.cpp
+    src/render/ClipLoader.cpp
     src/render/ClipPlayer.h
     src/render/Compositor.cpp
     src/render/Compositor.h

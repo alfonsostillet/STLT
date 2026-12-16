@@ -75,7 +75,7 @@ void MapTarget( App& app, const std::string& address )
 	const char* what = keys ? "press a key" : "move a MIDI control";
 	bool hovered     = ImGui::IsMouseHoveringRect( a, b ) && ImGui::IsWindowHovered();
 	if( hovered )
-		ImGui::SetTooltip( "%s%s%s\n%s%s%s", address.c_str(), mapped ? "\nMapped to " : "", names.c_str(), chosen ? "Now " : "Click, then ", what,
+		Tip( "%s%s%s\n%s%s%s", address.c_str(), mapped ? "\nMapped to " : "", names.c_str(), chosen ? "Now " : "Click, then ", what,
 		                   mapped ? "\nRight-click to forget it" : "" );
 	if( hovered && ImGui::IsMouseClicked( ImGuiMouseButton_Left ) )
 		app.learnTarget = address;
@@ -100,7 +100,7 @@ bool DrawMidiInputs( App& app )
 	ImGui::SameLine();
 	changed |= ImGui::Checkbox( "Controller lights", &c.midiLights );
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-		ImGui::SetTooltip( "Mapped pads and buttons light up on the controller: a clip ready, playing, starting on the beat; a\n"
+		Tip( "Mapped pads and buttons light up on the controller: a clip ready, playing, starting on the beat; a\n"
 		                   "switch on. On an APC mini mk2: blue ready, green playing, pulsing green starting." );
 	std::string midiStatus = app.remote.MidiStatus();
 	ImGui::PushTextWrapPos( 0 );
@@ -158,7 +158,7 @@ void ControlName( const std::string& address )
 	bool shortened           = address.compare( 0, prefix.size(), prefix ) == 0 && address.size() > prefix.size();
 	ImGui::TextUnformatted( shortened ? address.c_str() + prefix.size() : address.c_str() );
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayShort ) )
-		ImGui::SetTooltip( "%s", address.c_str() );
+		Tip( "%s", address.c_str() );
 }
 
 // A map's target, in its row: only the choices its control can take. True when changed.
@@ -186,13 +186,13 @@ bool TargetCombo( const App& app, const std::string& address, MappingTarget& tar
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort ) )
 	{
 		if( !layer )
-			ImGui::SetTooltip( "This control belongs to no layer: it always acts on itself" );
+			Tip( "This control belongs to no layer: it always acts on itself" );
 		else if( target == MappingTarget::Position )
-			ImGui::SetTooltip( "Always %s", address.c_str() );
+			Tip( "Always %s", address.c_str() );
 		else
 		{
 			std::string now = app.MappedAddress( address, target );
-			ImGui::SetTooltip( "Follows the %s. Now: %s", target == MappingTarget::SelectedLayer ? "selected layer" : "selected clip",
+			Tip( "Follows the %s. Now: %s", target == MappingTarget::SelectedLayer ? "selected layer" : "selected clip",
 			                   now.empty() ? "nothing selected" : now.c_str() );
 		}
 	}
@@ -236,7 +236,7 @@ void DrawControlPanel( App& app )
 		ImGui::EndCombo();
 	}
 	if( ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
-		ImGui::SetTooltip( "By position: the very control you click (layer 2's opacity stays layer 2's).\n"
+		Tip( "By position: the very control you click (layer 2's opacity stays layer 2's).\n"
 		                   "Selected layer: the same control of whichever layer is selected when you use it.\n"
 		                   "Selected clip: the same control of the clip selected in the grid.\n"
 		                   "Controls that belong to no layer are always by position. Each map's own choice is in the lists below." );
@@ -295,7 +295,7 @@ void DrawControlPanel( App& app )
 		if( ImGui::Button( "Save", ImVec2( -FLT_MIN, 0 ) ) || enter )
 			app.SaveShortcutPreset( presetName );
 		if( ImGui::IsItemHovered() )
-			ImGui::SetTooltip( "Saves the key and MIDI maps under this name (an existing one is replaced)" );
+			Tip( "Saves the key and MIDI maps under this name (an existing one is replaced)" );
 		float third = ( ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x * 2 ) / 3;
 		if( ImGui::Button( "Import...", ImVec2( third, 0 ) ) )
 			ShowFileDialog( FileDialog::OpenShortcuts, DocumentsDirectory(), [ &app ]( const std::vector< std::string >& paths ) {
