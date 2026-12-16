@@ -439,7 +439,7 @@ bool LinkClipToDraggedTrack( App& app, Clip& clip, const void* data, int size )
 
 namespace
 {
-// A line of the Track Links panel: a track, the clips linked to it, the deck that has it now.
+// A line of the NIMS Links panel: a track, the clips linked to it, the deck that has it now.
 struct LinkRow
 {
 	nimslink::TrackId id;
@@ -775,7 +775,7 @@ void DrawTraktorPanel( App& app )
 		ImGui::PushTextWrapPos( 0 );
 		ImGui::TextDisabled( "Drag a deck onto a clip to link the clip to its track: it plays on its layer when the track plays, "
 		                     "and its opacity follows the channel's fader. Launch or stop a clip by hand on that layer and NIMS goes "
-		                     "off; press NIMS to bring the linked clips back. Every track the decks have had is in Track Links "
+		                     "off; press NIMS to bring the linked clips back. Every track the decks have had is in NIMS Links "
 		                     "(View menu)." );
 		ImGui::PopTextWrapPos();
 	}

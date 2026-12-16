@@ -314,7 +314,7 @@ public:
 	// Unlinks every clip linked to `track`.
 	void UnlinkTrack( nimslink::TrackId track );
 	// The tracks the decks have had, remembered between sessions (traktor-tracks.json in the settings folder) for the
-	// Track Links panel.
+	// NIMS Links panel.
 	nimslink::TrackLibrary trackLibrary;
 	bool trackLibraryLoaded = false;
 	std::map< std::pair< uint32_t, int >, std::string > linkRemembered; // by transmitter and deck: what was last remembered

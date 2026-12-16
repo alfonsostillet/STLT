@@ -6,6 +6,7 @@
 #include "output/Sharing.h" // GetItemFlags: whether the last item is disabled
 #include <imgui_stdlib.h>
 #include <algorithm>
+#include <climits>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -952,6 +953,9 @@ void ToolbarCaption( const char* text )
 	ImGui::SameLine( 0, Ui( 6 ) );
 }
 
+// Moved with the arrows in Move mode: the Clips panel scrolls sideways to keep the picked clips in sight.
+static bool revealPicked = false;
+
 void DrawToolbar( App& app )
 {
 	Composition& comp = app.composition;
@@ -1014,8 +1018,8 @@ void DrawToolbar( App& app )
 		// In Move mode the arrows move the picked clips by one cell.
 		for( auto [ key, rows, columns ] : { std::tuple{ ImGuiKey_RightArrow, 0, 1 }, std::tuple{ ImGuiKey_LeftArrow, 0, -1 }, std::tuple{ ImGuiKey_UpArrow, 1, 0 },
 		                                     std::tuple{ ImGuiKey_DownArrow, -1, 0 } } )
-			if( plainKeys && !app.panels.advancedOutput && ImGui::IsKeyPressed( key, true ) )
-				app.MovePicked( rows, columns );
+			if( plainKeys && !app.panels.advancedOutput && ImGui::IsKeyPressed( key, true ) && app.MovePicked( rows, columns ) )
+				revealPicked = true; // the deck scrolls to keep them in sight
 	}
 	else
 	{
@@ -2350,7 +2354,7 @@ static void DrawDeck( App& app, bool layersPart )
 					if( !clip.Empty() )
 						if( const ImGuiPayload* payload = ImGui::AcceptDragDropPayload( kDeckPayload ) )
 							LinkClipToDeck( app, clip, *(const DeckRef*)payload->Data );
-					// A track from the Track Links panel: the same, for a track no deck has now.
+					// A track from the NIMS Links panel: the same, for a track no deck has now.
 					if( !clip.Empty() )
 						if( const ImGuiPayload* payload = ImGui::AcceptDragDropPayload( kTrackPayload ) )
 							LinkClipToDraggedTrack( app, clip, payload->Data, payload->DataSize );
@@ -2412,6 +2416,39 @@ static void DrawDeck( App& app, bool layersPart )
 		}
 		if( app.moveMode )
 		{
+			// The deck follows the picked clips sideways: to them after a move with the arrows, and on its own while
+			// they are dragged near its left or right edge (a clip can go from column 30 to column 1 in one drag).
+			const float step  = cellW + g.hair;
+			const float viewW = ImGui::GetWindowWidth() - ImGui::GetStyle().ScrollbarSize;
+			if( revealPicked )
+			{
+				revealPicked = false;
+				int first = INT_MAX, last = -1;
+				for( auto [ row, column ] : app.movePicked )
+				{
+					first = std::min( first, column );
+					last  = std::max( last, column );
+				}
+				if( last >= 0 )
+				{
+					float left = first * step, right = ( last + 1 ) * step;
+					if( left < ImGui::GetScrollX() )
+						ImGui::SetScrollX( left );
+					else if( right > ImGui::GetScrollX() + viewW )
+						ImGui::SetScrollX( std::min( left, right - viewW ) );
+				}
+			}
+			if( movingPicked )
+			{
+				const float edge = Ui( 60 ), left = viewMin.x, right = viewMin.x + viewW;
+				float speed      = 0; // columns a second, faster the nearer the edge
+				if( io.MousePos.x < left + edge && io.MousePos.x > left - edge )
+					speed = -( 1 + 9 * std::clamp( ( left + edge - io.MousePos.x ) / edge, 0.0f, 1.0f ) );
+				else if( io.MousePos.x > right - edge && io.MousePos.x < right + edge )
+					speed = 1 + 9 * std::clamp( ( io.MousePos.x - ( right - edge ) ) / edge, 0.0f, 1.0f );
+				if( speed != 0 )
+					ImGui::SetScrollX( std::clamp( ImGui::GetScrollX() + speed * step * io.DeltaTime, 0.0f, ImGui::GetScrollMaxX() ) );
+			}
 			moveTarget = nextMoveTarget;
 			if( box.active )
 			{

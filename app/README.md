@@ -100,7 +100,7 @@ The decks of the DJ's Traktor, on another computer, drive the clips linked to th
 
 - **The transmitter.** `NIMSProLink.exe` or `NIMS PRO LINK.app` runs next to Traktor and sets up its script in Traktor with **Set up Traktor**. Traktor then needs a Kontrol D2 in its Controller Manager; no D2 hardware is needed.
 - **The Traktor panel** (*View → Traktor*) shows each DJ's decks: track, time left, BPM, key, hotcues, stems, fader and the linked clip.
-- **Linking a clip.** Drag a deck onto a clip, or right-click a clip and choose *Link to a Traktor track*, or drag a track from the **Track Links** panel (every track the decks have had, remembered between sessions). A linked clip shows its deck's letter. A track has one clip: linking it again moves the link; the X on a deck or a track unlinks.
+- **Linking a clip.** Drag a deck onto a clip, or right-click a clip and choose *Link to a Traktor track*, or drag a track from the **NIMS Links** panel (every track the decks have had, remembered between sessions). A linked clip shows its deck's letter. A track has one clip: linking it again moves the link; the X on a deck or a track unlinks.
 - **The Clip panel's Traktor section** shows the track, the deck it is on, an offset in seconds, and *Unlink*.
 - **Playing.**
   - A layer plays its linked clip when the track plays with its fader up, at the track's place: it follows pause, cues, loops and the pitch.

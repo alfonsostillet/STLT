@@ -4,7 +4,7 @@
 #include "nimslink/Protocol.h"
 
 // The tracks the DJs' decks have had, remembered from one night to the next, so that clips can be linked to them without
-// the DJ playing them again (the Track Links panel). Kept in the settings folder as JSON.
+// the DJ playing them again (the NIMS Links panel). Kept in the settings folder as JSON.
 namespace nimslink
 {
 struct LibraryTrack

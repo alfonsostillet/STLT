@@ -20,10 +20,10 @@ struct DeckRef
 };
 // A deck dropped on a clip: the clip is linked to the deck's track. False when the deck has no track any more.
 bool LinkClipToDeck( App& app, Clip& clip, const DeckRef& deck );
-// The Track Links panel: every track the decks have had (remembered between sessions) and the tracks clips are linked
+// The NIMS Links panel: every track the decks have had (remembered between sessions) and the tracks clips are linked
 // to, each with its clip; a track dragged onto a clip links them, the X unlinks, without the DJ playing anything.
 void DrawTrackLinksPanel( App& app );
-// What a track dragged out of the Track Links panel carries: its title and artist (UTF-8, ended by a 0) and length.
+// What a track dragged out of the NIMS Links panel carries: its title and artist (UTF-8, ended by a 0) and length.
 constexpr const char* kTrackPayload = "STLT_TRAKTOR_TRACK";
 struct TrackDrag
 {
