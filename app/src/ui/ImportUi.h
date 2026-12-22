@@ -11,8 +11,8 @@ class App;
 constexpr int kImportAskAbove = 10;
 
 // Many files at once: a window asks how to lay them out (all on one layer, spread over some layers, or a grid of
-// rows and columns, filled by rows or by columns), from `layer` and `column`, skipping the cells that already hold
-// a clip and adding the layers that are missing. The files keep the order they came in (or by name).
+// rows and columns, filled by rows or by columns), from Layer 1, Column 1 (or from `layer` and `column`, where they
+// were dropped, if chosen), skipping the cells that already hold a clip and adding the layers that are missing. The files keep the order they came in (or by name).
 void AskImport( App& app, int layer, int column, const std::vector< std::string >& paths );
 void DrawImportDialog( App& app );
 
@@ -36,9 +36,10 @@ std::vector< std::pair< int, int > > ImportCells( int count, int layer, int colu
 		byColumns = false;
 	}
 	rows = rows < 1 ? 1 : rows;
-	// One layer and spread: as many columns as it takes for every file (occupied cells skipped); a grid: as set.
-	bool grows = layout != ImportLayout::Grid;
-	int cols   = grows ? ( count + rows - 1 ) / rows : ( columns < 1 ? 1 : columns );
+	// One layer and spread: as many columns as it takes for every file. A grid: as set, and when cells with a clip
+	// leave too little room, columns are added on the right until every file has a cell (never layers).
+	bool grows = true;
+	int cols   = layout != ImportLayout::Grid ? ( count + rows - 1 ) / rows : ( columns < 1 ? 1 : columns );
 	for( ;; )
 	{
 		int placed = 0;

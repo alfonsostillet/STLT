@@ -23,9 +23,12 @@ constexpr const char* kTitle = "Import Files###importFiles";
 struct Pending
 {
 	std::vector< std::string > paths;
-	int layer  = 0;
-	int column = 0;
-	bool ask   = false; // open the window on the next frame
+	int layer     = 0; // where they were dropped (or the selected cell)
+	int column    = 0;
+	bool fromDrop = false; // start there; else from Layer 1, Column 1
+	bool ask      = false; // open the window on the next frame
+	int StartLayer() const { return fromDrop ? layer : 0; }
+	int StartColumn() const { return fromDrop ? column : 0; }
 };
 Pending pending;
 ImportLayout layout = ImportLayout::Layers;
@@ -71,14 +74,14 @@ bool Choice( int& value, const std::vector< const char* >& labels )
 // already there in grey (skipped). Higher layers on top, as on the deck.
 void Preview( const Composition& comp, const std::vector< std::pair< int, int > >& cells )
 {
-	int maxLayer = pending.layer, maxColumn = pending.column;
+	int maxLayer = pending.StartLayer(), maxColumn = pending.StartColumn();
 	for( const auto& [ l, c ] : cells )
 		if( l >= 0 )
 		{
 			maxLayer  = std::max( maxLayer, l );
 			maxColumn = std::max( maxColumn, c );
 		}
-	int rows = maxLayer - pending.layer + 1, cols = maxColumn - pending.column + 1;
+	int rows = maxLayer - pending.StartLayer() + 1, cols = maxColumn - pending.StartColumn() + 1;
 	float width  = ImGui::GetContentRegionAvail().x;
 	float label  = Ui( 26 );
 	float cell   = std::clamp( ( width - label ) / (float)cols, Ui( 6 ), Ui( 30 ) );
@@ -90,11 +93,11 @@ void Preview( const Composition& comp, const std::vector< std::pair< int, int > 
 	std::vector< int > order( (size_t)rows * cols, 0 );
 	for( size_t i = 0; i < cells.size(); ++i )
 		if( cells[ i ].first >= 0 )
-			order[ (size_t)( cells[ i ].first - pending.layer ) * cols + ( cells[ i ].second - pending.column ) ] = (int)i + 1;
+			order[ (size_t)( cells[ i ].first - pending.StartLayer() ) * cols + ( cells[ i ].second - pending.StartColumn() ) ] = (int)i + 1;
 	bool numbers = cell >= Ui( 16 );
 	for( int r = 0; r < rows; ++r )
 	{
-		int layer = pending.layer + r;
+		int layer = pending.StartLayer() + r;
 		float y   = at.y + ( rows - 1 - r ) * height; // higher layers on top
 		char name[ 16 ];
 		std::snprintf( name, sizeof( name ), "L%d", layer + 1 );
@@ -114,7 +117,7 @@ void Preview( const Composition& comp, const std::vector< std::pair< int, int > 
 					draw->AddText( ImVec2( ( a.x + b.x - t.x ) * 0.5f, ( a.y + b.y - t.y ) * 0.5f ), theme::Text, n.c_str() );
 				}
 			}
-			else if( Occupied( comp, layer, pending.column + c ) )
+			else if( Occupied( comp, layer, pending.StartColumn() + c ) )
 				draw->AddRectFilled( a, b, theme::Edge );
 			else
 				draw->AddRect( a, b, theme::Line );
@@ -130,13 +133,23 @@ void AskImport( App& app, int layer, int column, const std::vector< std::string 
 	pending.paths  = paths;
 	pending.layer  = std::max( layer, 0 );
 	pending.column = std::max( column, 0 );
-	pending.ask    = true;
-	int count      = (int)paths.size();
-	// A sensible grid for this many: about 4:3, wider than tall.
-	gridColumns = std::max( 1, (int)std::ceil( std::sqrt( count * 4.0 / 3.0 ) ) );
-	gridRows    = std::max( 1, ( count + gridColumns - 1 ) / gridColumns );
-	spreadLayers = std::clamp( spreadLayers, 1, count );
-	(void)app;
+	pending.fromDrop = false; // from the first cell unless asked
+	pending.ask      = true;
+	int count        = (int)paths.size();
+	// The layers there are: a grid and the spread use them all (no new ones unless asked), with as many columns as
+	// that takes. With no layers yet, a grid about 4:3, wider than tall.
+	int existing = (int)app.composition.layers.size();
+	if( existing > 0 )
+	{
+		gridRows    = std::min( existing, count );
+		gridColumns = std::max( 1, ( count + gridRows - 1 ) / gridRows );
+	}
+	else
+	{
+		gridColumns = std::max( 1, (int)std::ceil( std::sqrt( count * 4.0 / 3.0 ) ) );
+		gridRows    = std::max( 1, ( count + gridColumns - 1 ) / gridColumns );
+	}
+	spreadLayers = std::clamp( existing > 0 ? existing : spreadLayers, 1, count );
 }
 
 void DrawImportDialog( App& app )
@@ -156,9 +169,21 @@ void DrawImportDialog( App& app )
 	ImGui::Text( "%d files", count );
 	ImGui::PopFont();
 	ImGui::SameLine();
-	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "from Layer %d, Column %d. Cells with a clip are skipped.", pending.layer + 1,
-	                    pending.column + 1 );
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "Cells with a clip are skipped." );
 	ImGui::Spacing();
+
+	// Where they start: the first cell, or where they were dropped.
+	ImGui::AlignTextToFramePadding();
+	ImGui::TextUnformatted( "Start at" );
+	ImGui::SameLine( Ui( 90 ) );
+	{
+		char dropped[ 64 ];
+		std::snprintf( dropped, sizeof( dropped ), "Where dropped: Layer %d, Column %d", pending.layer + 1, pending.column + 1 );
+		int start = pending.fromDrop ? 1 : 0;
+		bool elsewhere = pending.layer != 0 || pending.column != 0;
+		if( elsewhere ? Choice( start, { "Layer 1, Column 1", dropped } ) : Choice( start, { "Layer 1, Column 1" } ) )
+			pending.fromDrop = start == 1;
+	}
 
 	int mode = (int)layout;
 	ImGui::AlignTextToFramePadding();
@@ -252,7 +277,7 @@ void DrawImportDialog( App& app )
 			return x.size() - i < y.size() - j;
 		} );
 
-	auto cells = ImportCells( count, pending.layer, pending.column, layout, rows, cols, byColumns,
+	auto cells = ImportCells( count, pending.StartLayer(), pending.StartColumn(), layout, rows, cols, byColumns,
 	                          [ & ]( int l, int c ) { return Occupied( comp, l, c ); } );
 	int left = 0, newLayers = 0, lastColumn = 0;
 	for( const auto& [ l, c ] : cells )
@@ -270,6 +295,9 @@ void DrawImportDialog( App& app )
 	if( left > 0 )
 		ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Warning ), "%d %s not fit in the grid and will be left out.", left,
 		                    left == 1 ? "file does" : "files do" );
+	if( layout == ImportLayout::Grid && lastColumn + 1 - pending.StartColumn() > cols )
+		ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "%d columns instead of %d: cells with a clip leave too little room.",
+		                    lastColumn + 1 - pending.StartColumn(), cols );
 	if( newLayers > 0 )
 		ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Queued ), "%d new %s added.", newLayers, newLayers == 1 ? "layer is" : "layers are" );
 	if( lastColumn + 1 > comp.ColumnCount() )

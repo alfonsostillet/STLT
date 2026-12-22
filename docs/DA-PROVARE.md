@@ -33,6 +33,9 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 
 ## Importing many files (new)
 
+- [ ] **From Layer 1, Column 1**: with 8 layers, a grid of 8 × 8 fills Layer 1 to Layer 8 and adds no layer, wherever the files were dropped. *Start at → Where dropped* starts at the cell they were dropped on.
+- [ ] **A grid with clips in it**: the cells with a clip are skipped and the grid gets more columns on the right (it says so), never more layers.
+
 - [ ] **Drop 11 or more files** from Explorer onto a cell: a window asks how to lay them out. Try *On one layer*, *Spread on layers* (4) and *In a grid* (4 × 5), *By rows* and *By columns*: the preview must match what lands on the deck, starting at the cell you dropped on.
 - [ ] **Cells with a clip** are skipped (grey in the preview), and layers that are missing are added.
 - [ ] **The order**: *As they came* follows the selection in Explorer; *By name* puts clip2 before clip10. Tell me if Explorer's order is not the one you expect.
