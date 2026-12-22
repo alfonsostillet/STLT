@@ -266,6 +266,8 @@ add_library(stltvj-core STATIC
     src/render/OutputWindow.h
     src/output/AdvancedOutput.cpp
     src/output/AdvancedOutput.h
+    src/output/SliceGrid.cpp
+    src/output/SliceGrid.h
     src/output/OutputRenderer.cpp
     src/output/OutputRenderer.h
     src/output/NdiSender.cpp

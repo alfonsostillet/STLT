@@ -6,6 +6,7 @@
 #include <string>
 #include "output/AdvancedOutput.h"
 #include "output/PngFile.h"
+#include "output/SliceGrid.h"
 #include "output/Stage.h"
 #include "render/OutputWindow.h"
 #include <json.hpp>
@@ -754,6 +755,72 @@ static void TestStage()
 	CHECK( SaveAdvancedOutput( AdvancedOutputSetup::MakeDefault( 1920, 1080 ) ).find( "stage" ) == std::string::npos );
 }
 
+// + Grid: the largest free part of a picture, and the slices laid out in it.
+static void TestSliceGrid()
+{
+	bool found = false;
+	// A 1920x1080 picture with a slice on its left third: the free part is the right two thirds.
+	GridRect free = LargestFreeRect( 1920, 1080, { { 0, 0, 640, 1080 } }, 0, 0.08f, &found );
+	CHECK( found && std::fabs( free.x - 640 ) < 0.5f && std::fabs( free.w - 1280 ) < 0.5f && std::fabs( free.h - 1080 ) < 0.5f );
+	// With a gap the free part keeps away from the slice.
+	free = LargestFreeRect( 1920, 1080, { { 0, 0, 640, 1080 } }, 20, 0.08f, &found );
+	CHECK( found && std::fabs( free.x - 660 ) < 0.5f );
+	// A slice over everything: no free space, the whole picture.
+	free = LargestFreeRect( 1920, 1080, { { 0, 0, 1920, 1080 } }, 0, 0.08f, &found );
+	CHECK( !found && free.w == 1920 && free.h == 1080 );
+	// Two slices in the corners: the largest gap between them.
+	free = LargestFreeRect( 1000, 1000, { { 0, 0, 100, 100 }, { 900, 900, 100, 100 } }, 0, 0.08f, &found );
+	CHECK( found && std::fabs( free.w * free.h - 900 * 900 ) < 1 );
+
+	SliceGridSpec grid;
+	grid.columns = 4;
+	grid.rows    = 3;
+	grid.gap     = 10;
+	auto shapes  = SliceGridShapes( grid, { 0, 0, 1000, 600 } );
+	CHECK( shapes.size() == 12 );
+	// Left to right, top to bottom, the gap between them, the whole area filled.
+	CHECK( shapes[ 0 ][ 0 ].x == 0 && shapes[ 0 ][ 0 ].y == 0 );
+	CHECK( std::fabs( shapes[ 1 ][ 0 ].x - shapes[ 0 ][ 1 ].x - 10 ) < 0.01f );
+	CHECK( shapes[ 4 ][ 0 ].y > shapes[ 3 ][ 0 ].y );
+	CHECK( std::fabs( shapes[ 11 ][ 2 ].x - 1000 ) < 0.01f && std::fabs( shapes[ 11 ][ 2 ].y - 600 ) < 0.01f );
+	// Square slices: as large as fits, centred.
+	grid.gap   = 0;
+	grid.ratio = 1;
+	shapes     = SliceGridShapes( grid, { 0, 0, 1000, 600 } );
+	float w = shapes[ 0 ][ 1 ].x - shapes[ 0 ][ 0 ].x, h = shapes[ 0 ][ 3 ].y - shapes[ 0 ][ 0 ].y;
+	CHECK( std::fabs( w - 200 ) < 0.01f && std::fabs( h - 200 ) < 0.01f && std::fabs( shapes[ 0 ][ 0 ].x - 100 ) < 0.01f );
+
+	SliceGridSpec line;
+	line.type     = SliceGridSpec::Type::Linear;
+	line.count    = 5;
+	line.vertical = true;
+	shapes        = SliceGridShapes( line, { 0, 0, 100, 500 } );
+	CHECK( shapes.size() == 5 && std::fabs( shapes[ 1 ][ 0 ].y - 100 ) < 0.01f && shapes[ 1 ][ 0 ].x == 0 );
+
+	SliceGridSpec radial;
+	radial.type   = SliceGridSpec::Type::Radial;
+	radial.wedges = 6;
+	radial.rings  = 2;
+	radial.ratio  = 1;
+	shapes        = SliceGridShapes( radial, { 0, 0, 800, 400 } );
+	CHECK( shapes.size() == 12 );
+	// A circle in the middle (radius 200); the first wedge starts at the top, the inner ring comes first.
+	GridRect all = Bounds( shapes[ 6 ] );
+	for( size_t i = 7; i < 12; ++i )
+	{
+		GridRect b = Bounds( shapes[ i ] );
+		float x1 = std::max( all.x + all.w, b.x + b.w ), y1 = std::max( all.y + all.h, b.y + b.h );
+		all.x = std::min( all.x, b.x );
+		all.y = std::min( all.y, b.y );
+		all.w = x1 - all.x;
+		all.h = y1 - all.y;
+	}
+	CHECK( std::fabs( all.x - 200 ) < 1 && std::fabs( all.w - 400 ) < 1 && std::fabs( all.h - 400 ) < 1 );
+	GridRect inner = Bounds( shapes[ 0 ] );
+	CHECK( inner.y < 200 && inner.y + inner.h <= 200.5f && inner.x >= 399.5f ); // above the centre, right of the top
+	CHECK( Bounds( shapes[ 0 ] ).w * Bounds( shapes[ 0 ] ).h < Bounds( shapes[ 6 ] ).w * Bounds( shapes[ 6 ] ).h );
+}
+
 int main()
 {
 	TestPng();
@@ -772,6 +839,7 @@ int main()
 	TestSaveLoad();
 	TestResolumeImport();
 	TestResolumeWarpImport();
+	TestSliceGrid();
 	if( failures )
 	{
 		std::fprintf( stderr, "%d check(s) failed\n", failures );

@@ -7,6 +7,13 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 - [ ] **The menus after the Advanced Output**: open the editor, work on the slices (drag them, right-click one, open a menu), close it (its X, *Ctrl+Shift+A*, or Save / Discard in the question). Composition, Layer, Column, Clip and Output must open at the first click, and the faders must move. Try with the output on Advanced and the screens on the projectors.
 - [ ] **Ctrl+T** with the output fullscreen on the display STLT is on: the output becomes a window and the interface answers again. The same with Advanced on, with the editor open, and pressing Ctrl+T after clicking on the output. *Output → Back to the Interface* does the same.
 
+## Advanced Output: + Grid (new)
+
+- [ ] **Map → + Grid**: Grid 4 × 3, Linear (in a row, in a column), Radial with 8 wedges and 2 rings. The two previews must match what is made, on the composition and on the screen.
+- [ ] **The free space**: with a slice on the left half, the new ones go in the right half, on both sides. With a slice over everything, the window says so and they cover the whole picture.
+- [ ] **Gap and shape**: 1:1 gives squares (a circle for the radial), the Tall ↔ Wide slider stretches them, Free fills the free space.
+- [ ] **After Create** all the new slices are picked: drag them, or move them with the arrows, together. Check they show on the projector as they look in the editor (radial slices are polygons).
+
 ## Importing many files (new)
 
 - [ ] **Drop 11 or more files** from Explorer onto a cell: a window asks how to lay them out. Try *On one layer*, *Spread on layers* (4) and *In a grid* (4 × 5), *By rows* and *By columns*: the preview must match what lands on the deck, starting at the cell you dropped on.

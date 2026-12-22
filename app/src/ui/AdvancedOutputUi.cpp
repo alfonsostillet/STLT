@@ -4,9 +4,11 @@
 #include <imgui_stdlib.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include "App.h"
 #include "Settings.h"
+#include "output/SliceGrid.h"
 #include "ui/FileDialogs.h"
 #include "ui/Panels.h"
 #include "ui/StageUi.h"
@@ -466,6 +468,278 @@ void ShowScreen( const AdvancedOutputSetup& setup, int si )
 	editor.picked.clear();
 }
 
+// ---- + Grid: many slices at once
+
+struct GridDialog
+{
+	SliceGridSpec spec;
+	bool freeShape = true;
+	float shape    = 0; // -100 (tall) .. 100 (wide); the ratio is 4 to its power over 100
+} gridDialog;
+
+// What is already on the picture and on the screen: the bounds of the screen's slices (not its masks).
+void TakenAreas( const Screen& screen, std::vector< GridRect >& input, std::vector< GridRect >& output )
+{
+	for( const Slice& s : screen.slices )
+	{
+		if( s.mask )
+			continue;
+		if( s.source.empty() )
+			input.push_back( Bounds( s.InputOutline() ) );
+		output.push_back( Bounds( s.OutputOutline( 4 ) ) );
+	}
+}
+
+// One of the two previews: the picture's frame, its slices in grey, the new ones lit and numbered.
+void GridPreview( const char* title, float w, float h, const std::vector< std::vector< Vec2 > >& existing, const std::vector< std::vector< Vec2 > >& shapes,
+                  GridRect area, float width )
+{
+	ImGui::BeginGroup();
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "%s  %.0f x %.0f", title, w, h );
+	float scale = std::min( width / std::max( w, 1.0f ), Ui( 200 ) / std::max( h, 1.0f ) );
+	ImVec2 at   = ImGui::GetCursorScreenPos();
+	ImVec2 size( w * scale, h * scale );
+	ImDrawList* draw = ImGui::GetWindowDrawList();
+	draw->AddRectFilled( at, ImVec2( at.x + size.x, at.y + size.y ), theme::Well );
+	draw->AddRect( at, ImVec2( at.x + size.x, at.y + size.y ), theme::Edge );
+	auto toScreen = [ & ]( Vec2 p ) { return ImVec2( at.x + p.x * scale, at.y + p.y * scale ); };
+	for( const auto& outline : existing )
+	{
+		std::vector< ImVec2 > pts;
+		for( Vec2 p : outline )
+			pts.push_back( toScreen( p ) );
+		draw->AddPolyline( pts.data(), (int)pts.size(), theme::TextFaint, ImDrawFlags_Closed, Ui( 1 ) );
+	}
+	DrawDashedRect( draw, toScreen( { area.x, area.y } ), toScreen( { area.x + area.w, area.y + area.h } ), theme::TextFaint, Ui( 1 ), Ui( 4 ) );
+	bool numbers = shapes.size() <= 64;
+	for( size_t i = 0; i < shapes.size(); ++i )
+	{
+		std::vector< ImVec2 > pts;
+		float cx = 0, cy = 0;
+		for( Vec2 p : shapes[ i ] )
+		{
+			pts.push_back( toScreen( p ) );
+			cx += pts.back().x;
+			cy += pts.back().y;
+		}
+		if( pts.size() >= 3 )
+			draw->AddConvexPolyFilled( pts.data(), (int)pts.size(), theme::AccentFill );
+		draw->AddPolyline( pts.data(), (int)pts.size(), theme::Accent, ImDrawFlags_Closed, Ui( 1 ) );
+		if( numbers && !pts.empty() )
+		{
+			std::string n = std::to_string( i + 1 );
+			ImVec2 t      = ImGui::CalcTextSize( n.c_str() );
+			draw->AddText( ImVec2( cx / pts.size() - t.x * 0.5f, cy / pts.size() - t.y * 0.5f ), theme::Text, n.c_str() );
+		}
+	}
+	ImGui::Dummy( size );
+	ImGui::EndGroup();
+}
+
+// A whole number with - and + beside it, at least `min`.
+bool Count( const char* id, int* value, int min, int max )
+{
+	ImGui::SetNextItemWidth( Ui( 96 ) );
+	bool changed = ImGui::InputInt( id, value );
+	*value       = std::clamp( *value, min, max );
+	return changed;
+}
+
+// The + Grid window: the kind, its counts, the gap and the slices' shape, with both pictures previewed. The new
+// slices go in the largest free part of the picture and of the screen, and are picked together to be moved.
+void DrawSliceGridWindow( AdvancedOutputSetup& setup, float cw, float ch )
+{
+	ImGui::SetNextWindowSize( ImVec2( Ui( 640 ), 0 ), ImGuiCond_Appearing );
+	if( !ImGui::BeginPopupModal( "Grid of Slices###sliceGrid", nullptr, ImGuiWindowFlags_NoSavedSettings ) )
+		return;
+	GridDialog& d      = gridDialog;
+	SliceGridSpec& spec = d.spec;
+	Screen& screen     = setup.screens[ editor.screen ];
+	auto choice = [ & ]( int& value, std::initializer_list< const char* > labels ) {
+		bool changed = false;
+		int k        = 0;
+		for( const char* label : labels )
+		{
+			if( k > 0 )
+				ImGui::SameLine( 0, Ui( 2 ) );
+			bool on = value == k;
+			if( on )
+			{
+				ImGui::PushStyleColor( ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4( theme::Accent ) );
+				ImGui::PushStyleColor( ImGuiCol_ButtonHovered, ImGui::ColorConvertU32ToFloat4( theme::Accent ) );
+				ImGui::PushStyleColor( ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4( theme::OnAccent ) );
+			}
+			if( ImGui::Button( label ) && !on )
+			{
+				value   = k;
+				changed = true;
+			}
+			if( on )
+				ImGui::PopStyleColor( 3 );
+			++k;
+		}
+		return changed;
+	};
+	auto row = [ & ]( const char* label ) {
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted( label );
+		ImGui::SameLine( Ui( 90 ) );
+	};
+
+	row( "Kind" );
+	int type = (int)spec.type;
+	if( choice( type, { "Grid", "Linear", "Radial" } ) )
+		spec.type = (SliceGridSpec::Type)type;
+	if( spec.type == SliceGridSpec::Type::Grid )
+	{
+		row( "Columns" );
+		Count( "##columns", &spec.columns, 1, 256 );
+		ImGui::SameLine();
+		ImGui::TextUnformatted( "Rows" );
+		ImGui::SameLine();
+		Count( "##rows", &spec.rows, 1, 256 );
+	}
+	else if( spec.type == SliceGridSpec::Type::Linear )
+	{
+		row( "Slices" );
+		Count( "##count", &spec.count, 1, 256 );
+		ImGui::SameLine();
+		int vertical = spec.vertical ? 1 : 0;
+		if( choice( vertical, { "In a row", "In a column" } ) )
+			spec.vertical = vertical == 1;
+	}
+	else
+	{
+		row( "Wedges" );
+		Count( "##wedges", &spec.wedges, 2, 256 );
+		ImGui::SameLine();
+		ImGui::TextUnformatted( "Rings" );
+		ImGui::SameLine();
+		Count( "##rings", &spec.rings, 1, 64 );
+	}
+	row( "Gap" );
+	ImGui::SetNextItemWidth( Ui( 220 ) );
+	FilledSlider( "##gap", &spec.gap, 0, 200, "%.0f px" );
+	ResetValue( &spec.gap, 0 );
+
+	// The shape: free (filling the free area), a ratio, or between tall and wide.
+	bool radial = spec.type == SliceGridSpec::Type::Radial;
+	row( radial ? "Shape" : "Each slice" );
+	struct Preset
+	{
+		const char* name;
+		float ratio;
+	};
+	const Preset presets[] = { { "Free", 0 }, { "1:1", 1 }, { "4:3", 4.0f / 3 }, { "16:9", 16.0f / 9 }, { "3:4", 3.0f / 4 }, { "9:16", 9.0f / 16 } };
+	float ratio = d.freeShape ? 0 : std::pow( 4.0f, d.shape / 100.0f );
+	for( int k = 0; k < (int)std::size( presets ); ++k )
+	{
+		if( k > 0 )
+			ImGui::SameLine( 0, Ui( 2 ) );
+		bool on = k == 0 ? d.freeShape : !d.freeShape && std::fabs( ratio - presets[ k ].ratio ) < 0.01f;
+		if( on )
+		{
+			ImGui::PushStyleColor( ImGuiCol_Button, ImGui::ColorConvertU32ToFloat4( theme::Accent ) );
+			ImGui::PushStyleColor( ImGuiCol_Text, ImGui::ColorConvertU32ToFloat4( theme::OnAccent ) );
+		}
+		if( ImGui::Button( presets[ k ].name ) )
+		{
+			d.freeShape = k == 0;
+			if( k > 0 )
+				d.shape = std::log( presets[ k ].ratio ) / std::log( 4.0f ) * 100.0f;
+		}
+		if( on )
+			ImGui::PopStyleColor( 2 );
+	}
+	ImGui::Dummy( ImVec2( Ui( 82 ), 0 ) );
+	ImGui::SameLine( Ui( 90 ) );
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "Tall" );
+	ImGui::SameLine();
+	ImGui::SetNextItemWidth( Ui( 220 ) );
+	char shown[ 32 ];
+	std::snprintf( shown, sizeof( shown ), d.freeShape ? "free" : "%.2f : 1", std::pow( 4.0f, d.shape / 100.0f ) );
+	if( FilledSlider( "##shape", &d.shape, -100, 100, shown ) )
+		d.freeShape = false;
+	ImGui::SameLine();
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "Wide" );
+	spec.ratio = d.freeShape ? 0 : std::pow( 4.0f, d.shape / 100.0f );
+
+	// Where they go: the largest free part of each picture.
+	std::vector< GridRect > takenIn, takenOut;
+	TakenAreas( screen, takenIn, takenOut );
+	float sw = (float)screen.width, sh = (float)screen.height;
+	bool freeIn = false, freeOut = false;
+	GridRect areaIn  = LargestFreeRect( cw, ch, takenIn, spec.gap, 0.08f, &freeIn );
+	GridRect areaOut = LargestFreeRect( sw, sh, takenOut, spec.gap, 0.08f, &freeOut );
+	// The output keeps the input's proportions when the shape is set (the same slices, scaled).
+	SliceGridSpec outSpec = spec;
+	outSpec.gap           = spec.gap * std::min( sw / std::max( cw, 1.0f ), sh / std::max( ch, 1.0f ) );
+	auto shapesIn  = SliceGridShapes( spec, areaIn );
+	auto shapesOut = SliceGridShapes( outSpec, areaOut );
+	std::vector< std::vector< Vec2 > > existingIn, existingOut;
+	for( const Slice& s : screen.slices )
+		if( !s.mask )
+		{
+			if( s.source.empty() )
+				existingIn.push_back( s.InputOutline() );
+			existingOut.push_back( s.OutputOutline( 4 ) );
+		}
+	ImGui::Spacing();
+	float half = ( ImGui::GetContentRegionAvail().x - Ui( 16 ) ) * 0.5f;
+	GridPreview( "Takes from: the composition", cw, ch, existingIn, shapesIn, areaIn, half );
+	ImGui::SameLine( 0, Ui( 16 ) );
+	GridPreview( ( "Goes to: " + screen.name ).c_str(), sw, sh, existingOut, shapesOut, areaOut, half );
+	if( !freeIn || !freeOut )
+		ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Warning ), "No free space on %s: the new slices go over the whole of it.",
+		                    !freeIn && !freeOut ? "either side" : !freeIn ? "the composition" : "the screen" );
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "%d slices, numbered %s. Once made they are picked together: drag them anywhere.",
+	                    (int)shapesIn.size(), radial ? "clockwise from the top, the inner ring first" : "left to right, top to bottom" );
+
+	ImGui::Separator();
+	bool create = ImGui::Button( "Create", ImVec2( Ui( 110 ), 0 ) );
+	ImGui::SameLine();
+	bool cancel = ImGui::Button( "Cancel", ImVec2( Ui( 110 ), 0 ) ) || ImGui::IsKeyPressed( ImGuiKey_Escape, false );
+	if( create && shapesIn.size() == shapesOut.size() )
+	{
+		std::vector< Slice >& slices = screen.slices;
+		int first                    = (int)slices.size();
+		for( size_t i = 0; i < shapesIn.size(); ++i )
+		{
+			Slice s;
+			if( radial )
+			{
+				s         = Slice{};
+				s.name    = UniqueName( slices, "Slice" );
+				s.polygon = true;
+				s.input   = shapesIn[ i ];
+				s.output  = shapesOut[ i ];
+			}
+			else
+			{
+				s       = AdvancedOutputSetup::MakeSlice( UniqueName( slices, "Slice" ), cw, ch, sw, sh );
+				s.input = shapesIn[ i ];
+				for( int k = 0; k < 4; ++k )
+					s.corners[ k ] = shapesOut[ i ][ k ];
+				s.warp = WarpMode::Perspective;
+				s.grid.clear();
+				s.ResetContour();
+			}
+			slices.push_back( s );
+		}
+		setup.EnsureIds();
+		editor.picked.clear();
+		for( int k = first; k < (int)slices.size(); ++k )
+			editor.picked.push_back( k );
+		editor.slice        = first;
+		editor.pickedScreen = editor.screen;
+		editor.pickedCount  = slices.size();
+		editor.point        = -1;
+	}
+	if( create || cancel )
+		ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
+}
+
 // ---- left: screens and slices
 
 void DrawList( App& app )
@@ -642,7 +916,7 @@ void DrawList( App& app )
 		Tip( "Deletes the %d picked slices", (int)editor.picked.size() );
 	ImGui::EndDisabled();
 
-	float third = ( ImGui::GetContentRegionAvail().x - 2 * ImGui::GetStyle().ItemSpacing.x ) / 3;
+	float third = ( ImGui::GetContentRegionAvail().x - 3 * ImGui::GetStyle().ItemSpacing.x ) / 4;
 	ImGui::BeginDisabled( !haveScreen );
 	if( ImGui::Button( "+ Slice", ImVec2( third, 0 ) ) && haveScreen )
 	{
@@ -702,6 +976,14 @@ void DrawList( App& app )
 			}
 		ImGui::EndPopup();
 	}
+	ImGui::SameLine();
+	if( ImGui::Button( "+ Grid", ImVec2( third, 0 ) ) && haveScreen )
+		ImGui::OpenPopup( "Grid of Slices###sliceGrid" );
+	if( ImGui::IsItemHovered() )
+		Tip( "Many slices at once: a grid, a line or a radial with rings, in the largest free part of the composition\n"
+		     "and of the screen" );
+	if( haveScreen )
+		DrawSliceGridWindow( setup, cw, ch );
 	ImGui::EndDisabled();
 }
 
