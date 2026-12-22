@@ -420,6 +420,8 @@ public:
 	bool statusIsError     = false;
 	double statusTime      = 0;
 	std::deque< float > frameTimes;   // ms, for the performance panel
+	std::deque< float > compositionTimes; // ms between the composition's own frames (its frame rate, top right)
+	double lastCompositionFrame = 0;
 	std::vector< double > taps;
 	std::string configDir;
 	bool quitRequested = false;

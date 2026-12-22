@@ -1224,15 +1224,18 @@ void DrawToolbar( App& app )
 		ImGui::Dummy( ImVec2( 1, ImGui::GetFrameHeight() ) );
 	}
 
-	// Right side: what the outputs show, and the frame rate.
-	float fps = 0;
-	if( !app.frameTimes.empty() )
-	{
+	// Right side: what the outputs show, and the frame rate: the composition's (what the outputs get), which is the
+	// interface's unless the composition has a rate of its own.
+	auto average = []( const std::deque< float >& times ) {
 		float sum = 0;
-		for( float t : app.frameTimes )
+		for( float t : times )
 			sum += t;
-		fps = sum > 0 ? 1000.0f * app.frameTimes.size() / sum : 0;
-	}
+		return sum > 0 ? 1000.0f * times.size() / sum : 0.0f;
+	};
+	float interfaceFps = average( app.frameTimes );
+	float fps          = app.compositionTimes.empty() ? interfaceFps : average( app.compositionTimes );
+	// Slow when well under what is asked: the composition's rate, or 50 for the display's.
+	float wanted = app.composition.frameRate > 0 ? std::min( (float)app.composition.frameRate, interfaceFps ) * 0.9f : 50.0f;
 	// The output mode, and whether anything is on show: a chip that opens the mode menu.
 	bool shown = false;
 	std::string output = "Output: " + app.OutputModeLabel();
@@ -1281,8 +1284,16 @@ void DrawToolbar( App& app )
 	ImGui::SameLine( 0, Ui( 12 ) );
 	ImGui::AlignTextToFramePadding();
 	ImGui::PushFont( Fonts().mono );
-	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( fps >= 50 || fps == 0 ? theme::TextDim : theme::Warning ), "%s", rate );
+	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( fps >= wanted || fps == 0 ? theme::TextDim : theme::Warning ), "%s", rate );
 	ImGui::PopFont();
+	if( ImGui::IsItemHovered() )
+	{
+		if( app.composition.frameRate > 0 )
+			Tip( "The composition and the outputs: %.0f fps (set to %d in the Composition panel)\nThe interface: %.0f fps", fps, app.composition.frameRate,
+			     interfaceFps );
+		else
+			Tip( "The composition, the outputs and the interface: %.0f fps (Auto: the display's rate)", fps );
+	}
 	ToolbarDivider();
 	{
 		// The two views, last on the right: Session (the grid of clips) and Arrangement (the timeline). Tab switches.

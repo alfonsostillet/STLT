@@ -3095,6 +3095,13 @@ void App::Frame()
 	UpdateAudioInput( now, dt );
 	if( tick )
 	{
+		if( lastCompositionFrame > 0 )
+		{
+			compositionTimes.push_back( (float)( ( now - lastCompositionFrame ) * 1000.0 ) );
+			if( compositionTimes.size() > 120 )
+				compositionTimes.pop_front();
+		}
+		lastCompositionFrame = now;
 		UpdatePlayback( compositionDt );
 		UpdateTimeline( compositionDt );
 	}
