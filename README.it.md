@@ -15,6 +15,12 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 
 > **Cercasi utenti Mac.** La versione per macOS viene compilata in automatico ma **non è mai stata provata su un Mac vero**. Se puoi provarla, ogni riscontro è molto gradito, anche solo "si apre" o "non si apre": [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues).
 
+## Le novità della 2.0.6
+
+- **L'importazione parte dal Layer 1, Colonna 1** e usa i layer che ci sono: una griglia 8 × 8 su 8 layer non ne aggiunge. Le celle con una clip vengono saltate; se manca spazio, la griglia prende più colonne.
+- **Un video entra una volta sola nello stesso deck**, e STLT dice quando lo lascia fuori. Su un altro deck si può mettere.
+- **Il frame rate in alto a destra** è quello della composizione (col mouse sopra, anche quello dell'interfaccia).
+
 ## Le novità della 2.0.5
 
 - **Mac: non si chiude più.** STLT si chiudeva sul Mac appena un pannello, un menu o un suggerimento usciva dalla finestra principale. Ora ogni finestra usa la stessa versione di OpenGL.
@@ -210,4 +216,4 @@ GPL-3.0: vedi [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.
 
 ## Su questa versione
 
-Questa è la versione 2.0.5: la 2.0 con STLT-CHASER in un pannello tutto suo, tante slice in un colpo, il frame rate della composizione, la versione per Mac che non si chiude più, i progetti che si aprono subito, un avvio più veloce, un installer per Windows, un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e NIMS Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).
+Questa è la versione 2.0.6: la 2.0 con STLT-CHASER in un pannello tutto suo, tante slice in un colpo, il frame rate della composizione, la versione per Mac che non si chiude più, i progetti che si aprono subito, un avvio più veloce, un installer per Windows, un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e NIMS Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).

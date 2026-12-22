@@ -15,6 +15,12 @@ Switch between them with the two icons at the top right (or the Tab key). Each o
 
 > **Mac users wanted.** The macOS version builds automatically but **has never been tested on a real Mac**. If you can try it, any feedback is very welcome, even just "it opens" or "it doesn't": please [open an issue](https://github.com/alfonsostillet/STLT/issues).
 
+## New in 2.0.6
+
+- **Imports start at Layer 1, Column 1** and use the layers there are: an 8 × 8 grid on 8 layers adds none. Cells with a clip are skipped; when room runs short the grid takes more columns.
+- **A file goes in a deck once**, and STLT says when it leaves one out. Another deck may have it.
+- **The frame rate at the top right** is the composition's (hover it for the interface's).
+
 ## New in 2.0.5
 
 - **Mac: no more closing.** STLT closed on the Mac as soon as a panel, a menu or a tip went outside the main window. Every window now uses the same OpenGL version.
@@ -210,4 +216,4 @@ GPL-3.0: see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES
 
 ## About this version
 
-This is version 2.0.5: version 2.0, with STLT-CHASER in a panel of its own, many slices at once, a frame rate for the composition, the Mac version that no longer closes, projects that open at once, a faster start, an installer for Windows, a crash fixed, Resolume's Advanced Output presets imported, NIMS PRO LINK in preview with its NIMS switch and NIMS Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
+This is version 2.0.6: version 2.0, with STLT-CHASER in a panel of its own, many slices at once, a frame rate for the composition, the Mac version that no longer closes, projects that open at once, a faster start, an installer for Windows, a crash fixed, Resolume's Advanced Output presets imported, NIMS PRO LINK in preview with its NIMS switch and NIMS Links, and a layer's faders to choose. 2.0 brought a new interface, and an Advanced Output rebuilt around the place you are projecting on. It will surely still have bugs. I wasn't able to try the Mac version; what I know for sure is that the Windows one works. If anyone would like to send me feedback, I'd be glad to hear it: [open an issue](https://github.com/alfonsostillet/STLT/issues). The 1.x interface stays on the [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui) branch.
