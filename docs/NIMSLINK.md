@@ -19,6 +19,8 @@ It is a prototype, made to show Native Instruments. Traktor itself is not change
 3. In Traktor, go to *Preferences > Controller Manager*, press *Add... > Native Instruments > Kontrol D2*, then restart Traktor. No D2 hardware is needed: the mapping is what loads the script.
 4. The TRAKTOR light turns green, showing *Traktor connected, 33 updates/s*.
 
+**If Windows Defender or SmartScreen stops it.** The transmitter is not signed, and it changes files in another program's folder (Traktor's), which is what antivirus programs watch for: some take it for a threat when it is not. It carries its icon, its version and maker (*Properties > Details*) and a manifest that says it runs as the user, which makes this rarer. If it still happens: SmartScreen's *More info > Run anyway*; for Defender, *Windows Security > Virus & threat protection > Protection history*, open the entry, *Actions > Allow on device*, and please send the threat's name (e.g. *Trojan:Win32/Wacatac*) so it can be reported to Microsoft as a false positive.
+
 A Traktor that has the earlier prototype's script (`TraktorVJLink.qml` from the *traktor_modulare* folder, or `TraktorNILink.qml`) is updated in the same step: its files go, and its copy of Traktor's own `D2.qml` is kept as the original.
 
 **Remove from Traktor** (bottom right of the window) puts Traktor's own `D2.qml` back and deletes the script. The original `D2.qml` is kept as `D2.qml.nimslink-backup` while NIMS PRO LINK is installed.

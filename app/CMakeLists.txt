@@ -501,6 +501,11 @@ if(WIN32)
     target_compile_options(nimslink-transmitter PRIVATE /utf-8)
     target_link_libraries(nimslink-transmitter PRIVATE opengl32 shell32)
     set_target_properties(nimslink-transmitter PROPERTIES LINK_FLAGS "/ENTRY:mainCRTStartup" OUTPUT_NAME NIMSProLink)
+    # Its icon, version information and manifest: Explorer shows what it is, and antivirus programs are less
+    # likely to take an unsigned program with none of them for something else.
+    set(NIMSLINK_ICON "${CMAKE_CURRENT_SOURCE_DIR}/resources/nimslink/nimslink.ico")
+    configure_file(resources/nimslink/nimslink.rc.in "${CMAKE_CURRENT_BINARY_DIR}/generated/nimslink.rc" @ONLY)
+    target_sources(nimslink-transmitter PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated/nimslink.rc" resources/nimslink/nimslink.manifest)
 elseif(APPLE)
     target_sources(nimslink-transmitter PRIVATE transmitter/KeepAwake.mm)
     set_source_files_properties(transmitter/KeepAwake.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
