@@ -6,6 +6,10 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+; Windows' file version takes numbers only: 2.0.5 for 2.0.5-beta1.
+#ifndef NumericVersion
+  #define NumericVersion AppVersion
+#endif
 #ifndef SourceDir
   #define SourceDir "..\..\package\STLT"
 #endif
@@ -23,7 +27,7 @@ AppPublisher=STLT
 AppPublisherURL=https://github.com/alfonsostillet/STLT
 AppSupportURL=https://github.com/alfonsostillet/STLT/issues
 AppUpdatesURL=https://github.com/alfonsostillet/STLT/releases/latest
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 DefaultDirName={autopf}\STLT
 DefaultGroupName=STLT
 DisableProgramGroupPage=yes

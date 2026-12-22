@@ -197,7 +197,7 @@ jobs:
           V="${{ inputs.release }}"
           V="${V#v}"
           if [ -z "$V" ]; then V=$(sed -n 's/^set(STLT_VERSION "\([^"]*\)".*/\1/p' app/CMakeLists.txt); fi
-          "$ISCC" /Q "/DAppVersion=$V" "/DSourceDir=$(cygpath -w "$PWD/package/STLT")" "/DOutputDir=$(cygpath -w "$PWD")" "$(cygpath -w "$PWD/app/installer/stlt.iss")"
+          "$ISCC" /Q "/DAppVersion=$V" "/DNumericVersion=${V%%-*}" "/DSourceDir=$(cygpath -w "$PWD/package/STLT")" "/DOutputDir=$(cygpath -w "$PWD")" "$(cygpath -w "$PWD/app/installer/stlt.iss")"
           ls -l STLT-windows-setup.exe
           DIR="$RUNNER_TEMP/stlt-installed"
           ./STLT-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /NORESTART "/DIR=$(cygpath -w "$DIR")"
