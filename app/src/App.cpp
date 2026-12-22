@@ -114,7 +114,7 @@ bool App::Init( const LaunchOptions& launch )
 	glfwWindowHint( GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE );
 	glfwWindowHint( GLFW_MAXIMIZED, options.width > 0 ? GLFW_FALSE : GLFW_TRUE );
 	window = glfwCreateWindow( options.width > 0 ? options.width : 1600, options.height > 0 ? options.height : 900, "STLT", nullptr, nullptr );
-	glfwDefaultWindowHints();
+	ResetWindowHints(); // panels dragged out of the window share its context
 	if( !window )
 	{
 		std::fprintf( stderr, "Could not create an OpenGL 4.1 window\n" );

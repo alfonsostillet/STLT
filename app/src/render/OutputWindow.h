@@ -8,6 +8,12 @@ struct GLFWmonitor;
 
 namespace stltvj
 {
+// GLFW's default window hints with the OpenGL 4.1 core context every window of the app shares. The interface's own
+// windows (panels dragged out of the main window) are made with whatever hints are set: with GLFW's plain defaults
+// macOS gives them a legacy context that cannot share with the main window, the window is not made, and the app
+// crashes.
+void ResetWindowHints();
+
 class Compositor;
 
 // The window the audience sees: fullscreen on a chosen display, or a movable window for rehearsals.
