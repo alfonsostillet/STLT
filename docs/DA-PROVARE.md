@@ -2,6 +2,15 @@
 
 Fixes already made and checked by the automatic tests, to try on a real PC before considering them closed.
 
+## STLT-CHASER panel (new)
+
+- [ ] **Open Panel**: put STLT-CHASER on the composition, a layer and a clip. The chain shows Mix and *Open Panel*; the panel opens apart, can float or dock, and its title says where the effect is.
+- [ ] **The knob**: one dot per sequence of the editor, the name beside it. Drag up and down, the wheel, a click on a dot: each one changes the sequence.
+- [ ] **Launch on the beat / bar** (toolbar, or the small button under the knob): the new sequence's dot blinks cyan and the name under it says when; it changes on the beat or bar. With Launch Now it changes at once.
+- [ ] **MIDI**: Ctrl+M, click the knob, turn a knob of the controller: the travel is split into one part per sequence. The *Sequences* buttons (folded under the knob) map to pads, and also wait for the beat.
+- [ ] **Delayer, Wiper, Outliner** start off; switched on, each shows its controls. The Delayer's delay and the Wiper's wipes follow the main Sequence (no Delay Sequence or Wipe Sequence any more).
+- [ ] **A saved project** with a chaser that used Delay Sequence / Wipe Sequence: it opens, and they now follow the Sequence.
+
 ## NIMS PRO LINK: the NIMS switch and Track Links (new)
 
 With the DJ playing a linked track on Traktor (or the transmitter's `--demo`):

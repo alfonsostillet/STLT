@@ -1,5 +1,6 @@
 #pragma once
 #include <deque>
+#include <functional>
 #include <map>
 #include <future>
 #include <string>
@@ -119,6 +120,16 @@ public:
 	void UpdateChaserStage();
 	std::string chaserStage, chaserStageText;
 	double chaserStageChecked = 0;
+	// STLT-CHASER's panels (Open Panel on the effect in a chain): the effects they show, drawn apart from the chains.
+	std::vector< const Effect* > chaserPanels;
+	// Every effect chain of the composition, layers and clips (all decks) with its remote-control scope ("" for a
+	// deck not on show) and where it is, in words ("Layer 2", "Clip 1.3 Name").
+	void ForEachEffectChain( const std::function< void( EffectChain&, const std::string& scope, const std::string& where ) >& f );
+	bool HasEffect( const Effect* effect );
+	// A chaser's sequence (0-based): at once, or with launch quantize on the next beat or bar, as clips go. The
+	// panel, its sequence buttons and MIDI all go through here.
+	void SetChaserSequence( Effect& effect, int sequence, bool now = false );
+	int QueuedChaserSequence( const Effect* effect ) const; // the sequence waiting for its beat, -1: none
 	// Every clip (all decks, and the timeline) to this fit; the number changed.
 	int ResizeAllClips( FitMode fit );
 	// The selected deck clip to the clipboard (Ctrl+C; with `cut`, Ctrl+X, it leaves the deck); pasted into the
@@ -455,6 +466,14 @@ private:
 		double beat;     // when it goes
 	};
 	std::vector< QueuedLaunch > queuedLaunches;
+	struct QueuedParam
+	{
+		const Effect* effect;
+		int param;
+		float value;
+		double beat;
+	};
+	std::vector< QueuedParam > queuedParams; // effect values waiting for their beat (a chaser's sequence)
 	void RunQueuedLaunches( bool all );
 	void SaveOutputMode() const;
 	std::string quickOutputKey; // what quickOutput was made for

@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <map>
 #include "App.h"
+#include "ui/ChaserPanel.h"
 #include "ui/ControlUi.h"
 #include "ui/FileDialogs.h"
 #include "ui/Theme.h"
@@ -615,7 +616,11 @@ void DrawEffectChain( App& app, EffectChain& chain, const char* id, const std::s
 					mapSlot  = i;
 				}
 				drawingSlot = i;
-				DrawEffectParams( *slot.effect );
+				// STLT-CHASER's controls are in a panel of their own (not on the timeline, where its keyframes are).
+				if( IsChaser( *slot.effect ) && !paramKeyHooks )
+					DrawChaserOpenButton( app, *slot.effect );
+				else
+					DrawEffectParams( *slot.effect );
 				drawingSlot = -1;
 				mapApp  = nullptr;
 				mapSlot = -1;

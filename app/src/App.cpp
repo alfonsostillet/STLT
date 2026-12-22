@@ -23,6 +23,7 @@
 #include "ui/AppIcon.h"
 #include "gl/Gl.h"
 #include "ui/AdvancedOutputUi.h"
+#include "ui/ChaserPanel.h"
 #include "ui/ControlUi.h"
 #include "ui/EffectsUi.h"
 #include "ui/FileDialogs.h"
@@ -847,6 +848,83 @@ void App::RunQueuedLaunches( bool all )
 		else
 			Launch( q.row, q.column, true, q.layer );
 	}
+	// Effect values on the same beat (a chaser's sequence), if their effect is still there.
+	std::vector< QueuedParam > dueParams;
+	for( auto q = queuedParams.begin(); q != queuedParams.end(); )
+	{
+		if( all || composition.beat >= q->beat )
+		{
+			dueParams.push_back( *q );
+			q = queuedParams.erase( q );
+		}
+		else
+			++q;
+	}
+	if( !dueParams.empty() )
+		ForEachEffectChain( [ & ]( EffectChain& chain, const std::string&, const std::string& ) {
+			for( EffectSlot& slot : chain )
+				for( const QueuedParam& q : dueParams )
+					if( slot.effect.get() == q.effect && q.param < (int)slot.effect->Params().size() )
+						slot.effect->SetValue( q.param, q.value );
+		} );
+}
+
+void App::ForEachEffectChain( const std::function< void( EffectChain&, const std::string&, const std::string& ) >& f )
+{
+	f( composition.effects, "/composition", "Composition" );
+	for( int l = 0; l < (int)composition.layers.size(); ++l )
+	{
+		Layer& layer      = composition.layers[ l ];
+		std::string where = "Layer " + std::to_string( l + 1 ) + ( layer.name.empty() ? "" : " " + layer.name );
+		f( layer.effects, "/composition/layers/" + std::to_string( l + 1 ), where );
+	}
+	composition.ForEachClip( [ & ]( Clip& clip, int deck, int row, int column ) {
+		if( clip.effects.empty() )
+			return;
+		std::string cell  = std::to_string( row + 1 ) + "." + std::to_string( column + 1 );
+		std::string where = "Clip " + cell + ( clip.name.empty() ? "" : " " + clip.name );
+		bool shown        = deck == composition.deck;
+		if( !shown )
+			where = "Deck " + std::to_string( deck + 1 ) + " " + where;
+		f( clip.effects, shown ? "/composition/layers/" + std::to_string( row + 1 ) + "/clips/" + std::to_string( column + 1 ) : std::string(), where );
+	} );
+}
+
+bool App::HasEffect( const Effect* effect )
+{
+	bool found = false;
+	ForEachEffectChain( [ & ]( EffectChain& chain, const std::string&, const std::string& ) {
+		for( const EffectSlot& slot : chain )
+			found = found || slot.effect.get() == effect;
+	} );
+	return found;
+}
+
+void App::SetChaserSequence( Effect& effect, int sequence, bool now )
+{
+	int param = effect.FindParam( "Sequence" );
+	if( param < 0 || sequence < 0 )
+		return;
+	queuedParams.erase( std::remove_if( queuedParams.begin(), queuedParams.end(), [ & ]( const QueuedParam& q ) { return q.effect == &effect && q.param == param; } ),
+	                    queuedParams.end() );
+	if( now || composition.quantize == LaunchQuantize::Now )
+	{
+		effect.SetValue( param, (float)sequence );
+		return;
+	}
+	if( std::lround( effect.Value( param ) ) == sequence )
+		return; // already playing: nothing waits
+	double beats = composition.quantize == LaunchQuantize::Bar ? 4.0 : 1.0;
+	double at    = ( std::floor( composition.beat / beats ) + 1 ) * beats;
+	queuedParams.push_back( { &effect, param, (float)sequence, at } );
+}
+
+int App::QueuedChaserSequence( const Effect* effect ) const
+{
+	for( const QueuedParam& q : queuedParams )
+		if( q.effect == effect )
+			return (int)std::lround( q.value );
+	return -1;
 }
 
 void App::ResyncBeat()
@@ -1927,6 +2005,21 @@ bool App::ApplyControl( const std::string& address, bool hasValue, float value, 
 			const ParamInfo& p = effect.Params()[ i ];
 			if( AddressName( p.name ) != t.param )
 				continue;
+			// STLT-CHASER's sequence (its menu, from one knob, or its buttons, from pads) waits for the beat or bar as
+			// clips do.
+			if( effect.Name() == "STLT-CHASER" && p.name == "Sequence" && p.kind == ParamKind::Option )
+			{
+				int count = (int)p.optionValues.size();
+				if( count > 0 )
+					SetChaserSequence( effect, std::min( (int)std::lround( unit * ( count - 1 ) ), count - 1 ) );
+				return true;
+			}
+			if( effect.Name() == "STLT-CHASER" && p.kind == ParamKind::Event && p.group == "Sequences" )
+			{
+				if( press && p.name.rfind( "Sequence ", 0 ) == 0 )
+					SetChaserSequence( effect, std::atoi( p.name.c_str() + 9 ) - 1 );
+				return true;
+			}
 			switch( p.kind )
 			{
 			case ParamKind::Bool:
@@ -3160,6 +3253,9 @@ void App::DrawUi()
 		DrawTraktorPanel( *this );
 	if( panels.trackLinks )
 		DrawTrackLinksPanel( *this );
+	EndMappable( *this );
+	BeginMappable( *this ); // STLT-CHASER's panels: their knob and buttons can be mapped
+	DrawChaserPanels( *this );
 	EndMappable( *this );
 	if( panels.effects )
 		DrawEffectsPanel( *this );
