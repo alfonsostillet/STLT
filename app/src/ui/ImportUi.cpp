@@ -27,6 +27,7 @@ struct Pending
 	int column    = 0;
 	bool fromDrop = false; // start there; else from Layer 1, Column 1
 	bool ask      = false; // open the window on the next frame
+	int alreadyInDeck = 0;
 	int StartLayer() const { return fromDrop ? layer : 0; }
 	int StartColumn() const { return fromDrop ? column : 0; }
 };
@@ -128,8 +129,9 @@ void Preview( const Composition& comp, const std::vector< std::pair< int, int > 
 }
 }
 
-void AskImport( App& app, int layer, int column, const std::vector< std::string >& paths )
+void AskImport( App& app, int layer, int column, const std::vector< std::string >& paths, int alreadyInDeck )
 {
+	pending.alreadyInDeck = alreadyInDeck;
 	pending.paths  = paths;
 	pending.layer  = std::max( layer, 0 );
 	pending.column = std::max( column, 0 );
@@ -170,6 +172,9 @@ void DrawImportDialog( App& app )
 	ImGui::PopFont();
 	ImGui::SameLine();
 	ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::TextDim ), "Cells with a clip are skipped." );
+	if( pending.alreadyInDeck > 0 )
+		ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Warning ), "%d %s already in this deck: not added again.", pending.alreadyInDeck,
+		                    pending.alreadyInDeck == 1 ? "file is" : "files are" );
 	ImGui::Spacing();
 
 	// Where they start: the first cell, or where they were dropped.

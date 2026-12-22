@@ -33,6 +33,8 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 
 ## Importing many files (new)
 
+- [ ] **Already in the deck**: drop a video that is already in this deck: it is not added, and the status bar says so. With more than 10 files the window says how many were left out. On another deck the same video goes in.
+
 - [ ] **From Layer 1, Column 1**: with 8 layers, a grid of 8 × 8 fills Layer 1 to Layer 8 and adds no layer, wherever the files were dropped. *Start at → Where dropped* starts at the cell they were dropped on.
 - [ ] **A grid with clips in it**: the cells with a clip are skipped and the grid gets more columns on the right (it says so), never more layers.
 

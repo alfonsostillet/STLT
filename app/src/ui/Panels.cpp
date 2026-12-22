@@ -6,6 +6,7 @@
 #include "output/Sharing.h" // GetItemFlags: whether the last item is disabled
 #include <imgui_stdlib.h>
 #include <algorithm>
+#include <set>
 #include <climits>
 #include <cctype>
 #include <cmath>
@@ -277,9 +278,56 @@ const Listing& ListDirectory( const std::string& directory )
 	return listing;
 }
 
-// Loads `paths` into consecutive cells of a layer, starting at `column`.
-void LoadInto( App& app, int layer, int column, const std::vector< std::string >& paths )
+// A file's path as one to compare with: normal form, and on Windows and macOS (whose disks ignore case) lowercase.
+std::string SameFileKey( const std::string& path )
 {
+	std::string key = fs::u8path( path ).lexically_normal().generic_u8string();
+#if defined( _WIN32 ) || defined( __APPLE__ )
+	for( char& c : key )
+		c = (char)std::tolower( (unsigned char)c );
+#endif
+	return key;
+}
+
+// Leaves out the files already in the deck on show (another deck may have them) and the ones given twice, and says
+// which.
+std::vector< std::string > WithoutDeckDuplicates( App& app, const std::vector< std::string >& paths, int* left = nullptr )
+{
+	std::set< std::string > inDeck;
+	for( const Layer& layer : app.composition.layers )
+		for( const Clip& clip : layer.clips )
+			if( !clip.Empty() && !clip.path.empty() )
+				inDeck.insert( SameFileKey( clip.path ) );
+	std::vector< std::string > kept, skipped;
+	for( const std::string& path : paths )
+	{
+		if( IsComposition( fs::u8path( path ) ) || !IsMediaFile( fs::u8path( path ) ) )
+		{
+			kept.push_back( path );
+			continue;
+		}
+		if( inDeck.insert( SameFileKey( path ) ).second )
+			kept.push_back( path );
+		else
+			skipped.push_back( fs::u8path( path ).filename().u8string() );
+	}
+	if( left )
+		*left = (int)skipped.size();
+	if( skipped.size() == 1 )
+		app.SetStatus( skipped[ 0 ] + " is already in this deck: not added again", true );
+	else if( !skipped.empty() )
+		app.SetStatus( std::to_string( skipped.size() ) + " files are already in this deck and were not added again (" + skipped[ 0 ] + ", " + skipped[ 1 ] +
+		                   ( skipped.size() > 2 ? "..." : "" ) + ")",
+		               true );
+	return kept;
+}
+
+// Loads `paths` into consecutive cells of a layer, starting at `column`.
+void LoadInto( App& app, int layer, int column, const std::vector< std::string >& given )
+{
+	// A file is in a deck once: those already in the deck on show are left out.
+	int alreadyThere = 0;
+	const std::vector< std::string > paths = WithoutDeckDuplicates( app, given, &alreadyThere );
 	// Many files at once: a window asks how to lay them out (a composition among them opens as before).
 	std::vector< std::string > media;
 	bool composition = false;
@@ -293,7 +341,7 @@ void LoadInto( App& app, int layer, int column, const std::vector< std::string >
 	{
 		if( media.size() < paths.size() )
 			app.SetStatus( "Sound files go on the timeline's audio tracks (Arrangement view, Tab)", true );
-		AskImport( app, layer, column, media );
+		AskImport( app, layer, column, media, alreadyThere );
 		return;
 	}
 	for( const std::string& path : paths )

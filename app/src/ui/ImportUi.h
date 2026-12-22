@@ -13,7 +13,8 @@ constexpr int kImportAskAbove = 10;
 // Many files at once: a window asks how to lay them out (all on one layer, spread over some layers, or a grid of
 // rows and columns, filled by rows or by columns), from Layer 1, Column 1 (or from `layer` and `column`, where they
 // were dropped, if chosen), skipping the cells that already hold a clip and adding the layers that are missing. The files keep the order they came in (or by name).
-void AskImport( App& app, int layer, int column, const std::vector< std::string >& paths );
+// `alreadyInDeck`: files left out because the deck on show has them already (the window says so).
+void AskImport( App& app, int layer, int column, const std::vector< std::string >& paths, int alreadyInDeck = 0 );
 void DrawImportDialog( App& app );
 
 // Where each file goes (layer, column), in the files' order; {-1, -1} for a file that does not fit.
