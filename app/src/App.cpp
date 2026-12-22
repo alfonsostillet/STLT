@@ -28,6 +28,7 @@
 #include "ui/EffectsUi.h"
 #include "ui/FileDialogs.h"
 #include "ui/ImportUi.h"
+#include "ui/RelinkUi.h"
 #include "chaser/ChaserLink.h"
 #include "ui/Panels.h"
 #include "ui/TraktorUi.h"
@@ -228,9 +229,11 @@ bool App::Init( const LaunchOptions& launch )
 		return false;
 	}
 
-	std::string folders;
-	if( ReadTextFile( ( fs::u8path( configDir ) / "plugin-folders.txt" ).u8string(), folders ) )
-	{
+	// The plugin folders and the folders searched for media that moved: one per line.
+	auto readLines = [ & ]( const char* file, std::vector< std::string >& into ) {
+		std::string folders;
+		if( !ReadTextFile( ( fs::u8path( configDir ) / file ).u8string(), folders ) )
+			return;
 		size_t at = 0;
 		while( at < folders.size() )
 		{
@@ -239,10 +242,12 @@ bool App::Init( const LaunchOptions& launch )
 			while( !line.empty() && ( line.back() == '\r' || line.back() == ' ' ) )
 				line.pop_back();
 			if( !line.empty() )
-				extraPluginFolders.push_back( line );
+				into.push_back( line );
 			at = end == std::string::npos ? folders.size() : end + 1;
 		}
-	}
+	};
+	readLines( "plugin-folders.txt", extraPluginFolders );
+	readLines( "media-folders.txt", mediaFolders );
 	registry = std::make_unique< EffectRegistry >();
 	clipLoader = std::make_unique< ClipLoader >();
 	RescanPlugins();
@@ -1088,14 +1093,23 @@ bool App::OpenComposition( const std::string& path )
 	composition = std::move( loaded );
 	movePicked.clear();
 	RestoreEffects();
+	// Files that moved (a disk with another letter or name, the media copied elsewhere): found before they open.
+	compositionPath    = path;
+	Relinker relinker  = MakeRelinker();
+	int relinked       = RelinkClips( relinker, false );
+	std::string report = RelinkReport( relinker, relinked );
+	if( !report.empty() )
+		std::fprintf( stderr, "%s\n", report.c_str() );
+	showRelink = !MissingFiles().empty();
 	history.Reset( Snapshot() );
 	// The movies and their sounds open in the background, those on show first: the deck appears at once and its
 	// pictures come in one by one, while the program keeps running.
 	resumes.clear();
 	opening        = Opening{};
-	opening.path   = path;
-	opening.start  = glfwGetTime();
-	opening.active = true;
+	opening.path     = path;
+	opening.start    = glfwGetTime();
+	opening.active   = true;
+	opening.relinked = report;
 	// First the clips that played when it was saved: they play again (from their start) once loaded, sources now.
 	for( int i = 0; i < (int)composition.layers.size(); ++i )
 	{
@@ -1218,7 +1232,10 @@ void App::TakeLoadedClips()
 		std::fprintf( stderr, "Opened %s: %d clips%s (%.1f s of opening work)\n", opening.path.c_str(), opening.clips, took, opening.workerSeconds );
 		const std::string& path = opening.path;
 		int failures            = opening.failures;
-		SetStatus( failures ? "Opened " + path + took + " (" + std::to_string( failures ) + " clips missing or unsupported)" : "Opened " + path + took, failures > 0 );
+		std::string relinked = opening.relinked.empty() ? "" : "; " + opening.relinked;
+		SetStatus( failures ? "Opened " + path + took + " (" + std::to_string( failures ) + " clips missing or unsupported" + relinked + ")"
+		                    : "Opened " + path + took + ( relinked.empty() ? "" : " (" + opening.relinked + ")" ),
+		           failures > 0 );
 	}
 }
 
@@ -2146,6 +2163,110 @@ void App::SavePluginFolders() const
 	for( const std::string& f : extraPluginFolders )
 		text += f + "\n";
 	WriteTextFile( ( fs::u8path( configDir ) / "plugin-folders.txt" ).u8string(), text );
+}
+
+void App::SaveMediaFolders() const
+{
+	std::string text;
+	for( const std::string& f : mediaFolders )
+		text += f + "\n";
+	WriteTextFile( ( fs::u8path( configDir ) / "media-folders.txt" ).u8string(), text );
+}
+
+void App::AddMediaFolder( const std::string& folder )
+{
+	if( folder.empty() || std::find( mediaFolders.begin(), mediaFolders.end(), folder ) != mediaFolders.end() )
+		return;
+	mediaFolders.push_back( folder );
+	SaveMediaFolders();
+}
+
+void App::RemoveMediaFolder( const std::string& folder )
+{
+	mediaFolders.erase( std::remove( mediaFolders.begin(), mediaFolders.end(), folder ), mediaFolders.end() );
+	SaveMediaFolders();
+}
+
+namespace
+{
+// Every clip with a file: the decks' and the timeline's (with its timeline clip).
+template< typename F >
+void ForEachFileClip( Composition& composition, F&& f )
+{
+	composition.ForEachClip( [ & ]( Clip& clip, int, int, int ) {
+		if( !clip.path.empty() && !clip.IsGenerator() )
+			f( clip, (TimelineClip*)nullptr );
+	} );
+	for( TimelineTrack& track : composition.timeline.tracks )
+		for( TimelineClip& tc : track.clips )
+			if( !tc.clip.path.empty() && !tc.clip.IsGenerator() )
+				f( tc.clip, &tc );
+}
+}
+
+std::vector< App::MissingFile > App::MissingFiles()
+{
+	std::vector< MissingFile > missing;
+	std::map< std::string, int > at; // path: its place in `missing`, or -1 when there
+	ForEachFileClip( composition, [ & ]( Clip& clip, TimelineClip* ) {
+		auto it = at.find( clip.path );
+		if( it == at.end() )
+		{
+			bool there = FileThere( clip.path );
+			it         = at.emplace( clip.path, there ? -1 : (int)missing.size() ).first;
+			if( !there )
+				missing.push_back( { clip.path, 0 } );
+		}
+		if( it->second >= 0 )
+			missing[ (size_t)it->second ].clips++;
+	} );
+	return missing;
+}
+
+Relinker App::MakeRelinker( const std::vector< std::string >& extraFolders ) const
+{
+	std::vector< std::string > folders = mediaFolders;
+	folders.insert( folders.end(), extraFolders.begin(), extraFolders.end() );
+	std::string compositionFolder = compositionPath.empty() ? "" : fs::u8path( compositionPath ).parent_path().u8string();
+	return Relinker( folders, compositionFolder );
+}
+
+int App::RelinkClips( Relinker& relinker, bool reload )
+{
+	std::map< std::string, std::string > found; // a missing file: where it is now (empty: nowhere, or it is there)
+	int count = 0;
+	ForEachFileClip( composition, [ & ]( Clip& clip, TimelineClip* tc ) {
+		auto it = found.find( clip.path );
+		if( it == found.end() )
+			it = found.emplace( clip.path, FileThere( clip.path ) ? std::string() : relinker.Find( clip.path ) ).first;
+		if( it->second.empty() )
+			return;
+		clip.path = it->second;
+		++count;
+		if( !reload )
+			return;
+		if( tc )
+		{
+			// The timeline opens it again when it gets to it.
+			clip.player.reset();
+			clip.audio.reset();
+			clip.loadId  = 0;
+			tc->prepared = false;
+		}
+		else
+			RequestClip( clip );
+	} );
+	return count;
+}
+
+std::string App::RelinkReport( const Relinker& relinker, int relinked ) const
+{
+	if( relinked == 0 )
+		return {};
+	std::string text = std::to_string( relinked ) + ( relinked == 1 ? " clip" : " clips" ) + " found in a new place";
+	if( !relinker.Moves().empty() )
+		text += ": " + relinker.Moves().back().first + " is now " + relinker.Moves().back().second + ( relinker.Moves().size() > 1 ? ", and more" : "" );
+	return text;
 }
 
 void App::AddPluginFolder( const std::string& folder )
@@ -3357,6 +3478,7 @@ void App::DrawUi()
 		ResetInterfaceInput();
 	DrawDisplayIdentities( *this );
 	DrawImportDialog( *this );
+	DrawRelinkWindow( *this );
 	droppedPaths.clear();
 }
 }

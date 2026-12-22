@@ -228,6 +228,8 @@ if(STLTVJ_BUILD_APP)
 # Everything but the user interface: composition model, effects, FFGL host, rendering.
 add_library(stltvj-core STATIC
     src/Composition.cpp
+    src/Relink.cpp
+    src/Relink.h
     src/Composition.h
     src/Timeline.cpp
     src/Preferences.cpp
@@ -432,6 +434,7 @@ add_executable(stlt-vj WIN32 MACOSX_BUNDLE
     src/ui/EffectsUi.cpp
     src/ui/ChaserPanel.cpp
     src/ui/ImportUi.cpp
+    src/ui/RelinkUi.cpp
     src/ui/EffectsUi.h
     src/ui/FileDialogs.cpp
     src/ui/FileDialogs.h
@@ -559,6 +562,12 @@ add_executable(history_test tests/history_test.cpp)
 target_link_libraries(history_test PRIVATE stltvj-core)
 add_test(NAME history_test COMMAND history_test)
 stltvj_ffmpeg_runtime(history_test)
+
+# Finding media files that moved (another disk letter, a folder to search).
+add_executable(relink_test tests/relink_test.cpp)
+target_link_libraries(relink_test PRIVATE stltvj-core)
+add_test(NAME relink_test COMMAND relink_test)
+stltvj_ffmpeg_runtime(relink_test)
 endif()
 
 # Headless tools: decode benchmark and tests for the media engine.

@@ -31,6 +31,12 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 - [ ] **Gap and shape**: 1:1 gives squares (a circle for the radial), the Tall ↔ Wide slider stretches them, Free fills the free space.
 - [ ] **After Create** all the new slices are picked: drag them, or move them with the arrows, together. Check they show on the projector as they look in the editor (radial slices are polygons).
 
+## Files that moved (new)
+
+- [ ] **Another disk letter**: a composition with clips on the external disk as D:; the disk now as F:: the composition opens with every clip, and the status bar says "... clips found in a new place: D:\vjing is now F:\vjing". Save to keep it.
+- [ ] **Missing Files window**: with files that are nowhere, it opens by itself and lists them. *Locate It...* on one: the others in the same folder follow. *Search a Folder...*: found by name in its subfolders, and the folder is searched again next time (Composition > Find Missing Files shows the list). *Search Again* after plugging in the disk.
+- [ ] **Mac**: a disk renamed (/Volumes/VJ is now /Volumes/VJ 1): found by itself.
+
 ## Importing many files (new)
 
 - [ ] **Already in the deck**: drop a video that is already in this deck: it is not added, and the status bar says so. With more than 10 files the window says how many were left out. On another deck the same video goes in.

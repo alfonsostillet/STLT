@@ -9,6 +9,7 @@
 #include "Composition.h"
 #include "Preferences.h"
 #include "History.h"
+#include "Relink.h"
 #include "audio/AudioEngine.h"
 #include "audio/AudioInput.h"
 #include "control/TempoSync.h"
@@ -209,6 +210,22 @@ public:
 	std::vector< std::string > PluginFolders() const;
 	void AddPluginFolder( const std::string& folder );
 	void RemovePluginFolder( const std::string& folder );
+	// Media files that moved (a disk with another letter or name, a folder copied elsewhere). The folders searched
+	// for them, saved; the files the clips (every deck, the timeline) do not find; and finding them: RelinkClips
+	// points the clips at the files found and, with `reload`, loads them again. It returns how many clips.
+	std::vector< std::string > mediaFolders;
+	void AddMediaFolder( const std::string& folder );
+	void RemoveMediaFolder( const std::string& folder );
+	struct MissingFile
+	{
+		std::string path;
+		int clips = 0;
+	};
+	std::vector< MissingFile > MissingFiles();
+	Relinker MakeRelinker( const std::vector< std::string >& extraFolders = {} ) const;
+	int RelinkClips( Relinker& relinker, bool reload = true );
+	std::string RelinkReport( const Relinker& relinker, int relinked ) const;
+	bool showRelink = false; // the Missing Files window opens on the next frame
 
 	// Outputs. SetOutputMode switches what is shown (`display`: the monitor for Fullscreen); ShowScreenOn puts a
 	// screen of the Advanced Output setup on a display or in a window, and makes Advanced the mode.
@@ -372,6 +389,7 @@ public:
 	{
 		std::string path;
 		int clips = 0, loaded = 0, failures = 0;
+		std::string relinked; // what was found in a new place, for the status
 		double start = 0, workerSeconds = 0;
 		bool active = false;
 	};
@@ -451,6 +469,7 @@ private:
 	ClipPlayer* PlayerAt( int layer, int column );
 	void RestoreEffects(); // turns the effects of a just-loaded composition into live ones
 	void SavePluginFolders() const;
+	void SaveMediaFolders() const;
 	History::State Snapshot() const;
 	void PollRemote();
 	// Controllers' lights for the MIDI mappings (control/Feedback.h): what each mapped pad shows, sent when it

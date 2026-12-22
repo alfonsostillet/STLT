@@ -686,6 +686,10 @@ void DrawMainMenu( App& app )
 			ImGui::Separator();
 			if( ImGui::MenuItem( "Import Media...", "Ctrl+I" ) )
 				ShowFileDialog( FileDialog::OpenMedia, app.browserDirectory, [ &app ]( const std::vector< std::string >& paths ) { LoadIntoSelected( app, paths ); } );
+			if( ImGui::MenuItem( "Find Missing Files..." ) )
+				app.showRelink = true;
+			if( ImGui::IsItemHovered() )
+				Tip( "Clips whose file moved (a disk with another letter or name): find them, and the folders to search" );
 			if( ImGui::BeginMenu( "Type a Path" ) )
 			{
 				if( ImGui::MenuItem( "Open Path..." ) )
