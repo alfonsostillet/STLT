@@ -2996,6 +2996,39 @@ void App::ReleaseStuckMouse()
 	}
 }
 
+void App::ResetInterfaceInput()
+{
+	ImGuiIO& io = ImGui::GetIO();
+	for( int button = 0; button < ImGuiMouseButton_COUNT; ++button )
+		if( io.MouseDown[ button ] )
+			io.AddMouseButtonEvent( button, false );
+	io.ClearInputKeys(); // a key whose release went to a window that closed
+	ImGuiContext& g = *ImGui::GetCurrentContext();
+	if( g.ActiveId != 0 )
+		ImGui::ClearActiveID();
+	if( g.DragDropActive )
+		ImGui::ClearDragDrop();
+	ImGui::ClosePopupsExceptModals();
+	ImGui::FocusWindow( nullptr );
+	if( window )
+		glfwFocusWindow( window );
+}
+
+void App::SafetyExit()
+{
+	// The editor closes as it is: unsaved edits stay (it says so when opened again), without asking now.
+	panels.advancedOutput = false;
+	advancedEditorWasOpen = false;
+	if( outputSavePrompt == 1 )
+		outputSavePrompt = 0;
+	identifyUntil = 0;
+	bool covering = outputMode == OutputMode::Fullscreen || outputMode == OutputMode::Advanced;
+	if( covering )
+		SetOutputMode( OutputMode::Window, outputDisplay );
+	ResetInterfaceInput();
+	SetStatus( covering ? "Ctrl+T: back to the interface, the output in a window" : "Ctrl+T: back to the interface" );
+}
+
 void App::Frame()
 {
 	if( startViewPending > 0 && ImGui::GetFrameCount() > 2 )
@@ -3211,9 +3244,12 @@ void App::DrawUi()
 	DrawStatusBar( *this );
 	ImGui::End();
 
-	// Mapping MIDI (Ctrl+M) or keys (Ctrl+K), like Resolume's mapping modes; Escape leaves them.
+	// Mapping MIDI (Ctrl+M) or keys (Ctrl+K), like Resolume's mapping modes; Escape leaves them. Ctrl+T: the safety
+	// exit, even while typing.
 	ImGuiIO& io = ImGui::GetIO();
-	if( io.KeyCtrl && !io.WantTextInput && ImGui::IsKeyPressed( ImGuiKey_M, false ) )
+	if( ( io.KeyCtrl && ImGui::IsKeyPressed( ImGuiKey_T, false ) ) || OutputWindow::TakeSafetyExit() )
+		SafetyExit();
+	else if( io.KeyCtrl && !io.WantTextInput && ImGui::IsKeyPressed( ImGuiKey_M, false ) )
 		ToggleMapping( false );
 	else if( io.KeyCtrl && !io.WantTextInput && ImGui::IsKeyPressed( ImGuiKey_K, false ) )
 		ToggleMapping( true );
@@ -3260,9 +3296,14 @@ void App::DrawUi()
 	if( panels.effects )
 		DrawEffectsPanel( *this );
 	DrawPreferences( *this );
+	bool advancedWasShown = panels.advancedOutput;
 	DrawAdvancedOutputSavePrompt( *this );
 	if( panels.advancedOutput )
 		DrawAdvancedOutputPanel( *this );
+	// The editor just closed: what it held (a press on its canvases, a menu, keys, the focus) is let go, or the
+	// menus above could stop answering.
+	if( advancedWasShown && !panels.advancedOutput )
+		ResetInterfaceInput();
 	DrawDisplayIdentities( *this );
 	droppedPaths.clear();
 }

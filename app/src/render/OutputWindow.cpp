@@ -128,6 +128,18 @@ OutputWindow::~OutputWindow()
 	Close();
 }
 
+namespace
+{
+bool safetyExitAsked = false;
+}
+
+bool OutputWindow::TakeSafetyExit()
+{
+	bool asked      = safetyExitAsked;
+	safetyExitAsked = false;
+	return asked;
+}
+
 bool OutputWindow::Open( GLFWwindow* shareWith, GLFWmonitor* monitor, const std::string& title, int windowWidth, int windowHeight, bool vsync )
 {
 	Close();
@@ -181,9 +193,11 @@ bool OutputWindow::Open( GLFWwindow* shareWith, GLFWmonitor* monitor, const std:
 		hiddenRows = 0;
 	// Escape on the output (it only has the keyboard once clicked, or when it covers the interface's display)
 	// closes it, like its close button.
-	glfwSetKeyCallback( window, []( GLFWwindow* w, int key, int, int action, int ) {
+	glfwSetKeyCallback( window, []( GLFWwindow* w, int key, int, int action, int mods ) {
 		if( key == GLFW_KEY_ESCAPE && action == GLFW_PRESS )
 			glfwSetWindowShouldClose( w, GLFW_TRUE );
+		if( key == GLFW_KEY_T && action == GLFW_PRESS && ( mods & GLFW_MOD_CONTROL ) )
+			safetyExitAsked = true;
 	} );
 	glfwMakeContextCurrent( window );
 	glfwSwapInterval( vsync ? 1 : 0 );

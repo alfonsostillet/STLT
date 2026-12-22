@@ -408,6 +408,11 @@ static void DrawOutputModeItems( App& app )
 	if( ImGui::IsItemHovered() )
 		Tip( "Opens STLT-CHASER on the Advanced Output's slices: draw step sequences there, then play them with the\n"
 		                   "STLT-CHASER, STLT-WIPER and STLT-OUTLINER effects (Effects panel) on the composition, a layer or a clip" );
+	if( ImGui::MenuItem( "Back to the Interface", "Ctrl+T" ) )
+		app.SafetyExit();
+	if( ImGui::IsItemHovered() )
+		Tip( "The safety exit: closes the Advanced Output editor (its edits kept), puts a fullscreen or Advanced output in\n"
+		     "a window and gives the interface the mouse and keyboard back. Ctrl+T works on an output window too." );
 
 	ImGui::Separator();
 	header( "Composition output sharing" );

@@ -334,6 +334,13 @@ public:
 	bool LinkDeckFor( const Clip& clip, int& source, int& deck ) const;
 	std::string LinkDeckName( int source, int deck ) const; // "A", or "DJ-LAPTOP A" with more than one transmitter
 	void ReleaseStuckMouse(); // clears a mouse button left held when its window closed mid-press
+	// Drops whatever the interface still holds from a window that went away (a press, an item being dragged, a
+	// menu, keys) and gives the main window the focus back: after the Advanced Output editor closes, and on Ctrl+T.
+	void ResetInterfaceInput();
+	// Ctrl+T, from the interface or an output window: the way back when an output covers the screen or the
+	// interface stops answering. The Advanced Output editor closes (its edits kept), a fullscreen or Advanced
+	// output goes to a window, and the interface gets the mouse and keyboard back.
+	void SafetyExit();
 	void RestartAudioInput() { audioInput.Stop(); audioInputTried = -1e9; }
 	bool learning  = false; // mapping mode: a click picks a control, the next key or MIDI message maps it
 	bool learnKeys = false; // mapping keys of the computer's keyboard (Ctrl+K), else MIDI (Ctrl+M)

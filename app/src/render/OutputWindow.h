@@ -37,6 +37,10 @@ public:
 	// A stored id for people: its display's menu name, or its name with "(not connected)".
 	static std::string DisplayLabel( const std::string& id );
 
+	// Ctrl+T pressed on an output window (it has the keyboard once clicked, or when it covers the interface's
+	// display): the app takes it once (App::SafetyExit).
+	static bool TakeSafetyExit();
+
 	~OutputWindow();
 	// monitor null: a window of windowWidth x windowHeight. Re-opening moves the output.
 	bool Open( GLFWwindow* shareWith, GLFWmonitor* monitor, const std::string& title = "STLT Output", int windowWidth = 1280, int windowHeight = 720,
