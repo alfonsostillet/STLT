@@ -15,6 +15,16 @@ Si passa dall'una all'altra con le due icone in alto a destra (o col tasto Tab).
 
 > **Cercasi utenti Mac.** La versione per macOS viene compilata in automatico ma **non è mai stata provata su un Mac vero**. Se puoi provarla, ogni riscontro è molto gradito, anche solo "si apre" o "non si apre": [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues).
 
+## Le novità della 2.0.5
+
+- **Mac: non si chiude più.** STLT si chiudeva sul Mac appena un pannello, un menu o un suggerimento usciva dalla finestra principale. Ora ogni finestra usa la stessa versione di OpenGL.
+- **STLT-CHASER in un pannello tutto suo** (*Open Panel* nel deck): un piccolo rotary per la sequenza, che cambia subito, sul beat o sulla barra come le clip; i pulsanti delle sequenze da mappare in MIDI o da tastiera; Driver Chaser/All; lo Step animato a beat o a secondi; i gruppi che si accendono con un pulsante.
+- **Ctrl+T, l'uscita di sicurezza**: chiude l'editor dell'Advanced Output, porta l'uscita in una finestra e ridà il mouse all'interfaccia. Chiuso l'Advanced Output, i menu rispondono subito.
+- **Più di 10 file insieme**: una finestra chiede come metterli nel deck (un layer, più layer o una griglia righe × colonne), saltando le celle occupate.
+- **Advanced Output → Map → + Grid**: tante slice in un colpo, a griglia, in fila o a raggiera con anelli, nello spazio libero più grande della composizione e dello schermo.
+- **Il frame rate della composizione**: Auto o 24, 25, 30, 50, 60 fps; l'interfaccia resta fluida e NDI annuncia il frame rate vero.
+- **L'Advanced Output** ha una cornice e un titolo arancio; **NIMS PRO LINK per Windows** ha icona, versione e manifest.
+
 ## Le novità della 2.0.4
 
 - **I progetti si aprono subito**: il deck compare all'istante e le clip arrivano una alla volta ("Loading..." nelle celle ancora in arrivo), aperte in parallelo in sottofondo mentre il programma continua a funzionare. Prima tutto il programma restava fermo finché non si aprivano tutte le clip di tutti i deck. Le clip che suonavano ripartono appena caricate, e una clip lanciata mentre si carica parte appena è pronta.
@@ -200,4 +210,4 @@ GPL-3.0: vedi [LICENSE](LICENSE) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.
 
 ## Su questa versione
 
-Questa è la versione 2.0.4: la 2.0 con i progetti che si aprono subito, un avvio più veloce, un installer per Windows, un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e NIMS Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).
+Questa è la versione 2.0.5: la 2.0 con STLT-CHASER in un pannello tutto suo, tante slice in un colpo, il frame rate della composizione, la versione per Mac che non si chiude più, i progetti che si aprono subito, un avvio più veloce, un installer per Windows, un crash corretto, i preset dell'Advanced Output di Resolume importati, NIMS PRO LINK in anteprima con l'interruttore NIMS e NIMS Links, e i fader di un layer a scelta. La 2.0 ha portato una nuova interfaccia e un Advanced Output ricostruito intorno al luogo su cui proietti. Avrà sicuramente ancora dei bug. Non sono riuscito a provare la versione per Mac; so per certo che quella per Windows funziona. Se qualcuno volesse mandarmi un feedback ne sarei contento: [apri una segnalazione](https://github.com/alfonsostillet/STLT/issues). L'interfaccia della 1.x resta sul branch [`classic-ui`](https://github.com/alfonsostillet/STLT/tree/classic-ui).
