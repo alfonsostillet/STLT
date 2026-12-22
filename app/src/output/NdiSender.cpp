@@ -22,6 +22,9 @@ namespace stltvj
 {
 namespace
 {
+// The composition's frame rate, as NDI senders announce it.
+std::atomic< int > sharingRateN{ 60 }, sharingRateD{ 1 };
+
 // The few parts of NDI's C interface used here, as the NDI SDK documents them. The library itself is the NDI
 // runtime installed on the computer (with NDI Tools), loaded when the first NDI output starts.
 struct NdiSendCreate
@@ -221,8 +224,8 @@ private:
 			video.xres               = w;
 			video.yres               = h;
 			video.fourCC             = kFourCCRgbx;
-			video.frameRateN         = 60;
-			video.frameRateD         = 1;
+			video.frameRateN         = sharingRateN.load();
+			video.frameRateD         = sharingRateD.load();
 			video.pictureAspectRatio = h > 0 ? (float)w / h : 0;
 			video.frameFormat        = 1;
 			video.timecode           = kSynthesizeTime;
@@ -250,6 +253,15 @@ private:
 	bool pending = false, quit = false;
 	std::atomic< int > receivers{ 0 };
 };
+}
+
+void SetSharingFrameRate( int numerator, int denominator )
+{
+	if( numerator > 0 && denominator > 0 )
+	{
+		sharingRateN = numerator;
+		sharingRateD = denominator;
+	}
 }
 
 std::unique_ptr< TextureSender > CreateNdiSender( const std::string& name, std::string& error )

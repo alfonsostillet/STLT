@@ -3053,6 +3053,37 @@ void App::Frame()
 	double measured = std::min( now - lastTime, 0.1 );
 	double dt       = FrameStep( measured );
 	lastTime        = now;
+	// The composition's frame rate: the interface keeps the display's, the composition (its clips, effects and
+	// outputs) moves only every 1/rate seconds, on the display frame nearest to that time, and by exactly 1/rate:
+	// over time it keeps the rate exactly, steadily when the display's is a multiple of it.
+	bool tick           = true;
+	double compositionDt = dt;
+	if( composition.frameRate > 0 )
+	{
+		double period = 1.0 / composition.frameRate;
+		compositionTime += dt;
+		tick = compositionTime + 0.5 * std::min( dt, FramePeriod() > 0 ? FramePeriod() : dt ) >= period;
+		if( compositionTime > 4 * period ) // a stall: go on from now
+		{
+			compositionDt   = compositionTime;
+			compositionTime = 0;
+			tick            = true;
+		}
+		else if( tick )
+		{
+			compositionDt = period;
+			compositionTime -= period;
+		}
+	}
+	else
+		compositionTime = 0;
+	{
+		// What NDI announces: the composition's rate (59.94 and the like as NTSC fractions).
+		double rate   = CompositionRate();
+		int whole     = (int)std::lround( rate );
+		bool fraction = composition.frameRate == 0 && std::fabs( rate * 1.001 - whole ) < 0.02 && std::fabs( rate - whole ) > 0.02;
+		SetSharingFrameRate( fraction ? whole * 1000 : std::max( whole, 1 ), fraction ? 1001 : 1 );
+	}
 	frameTimes.push_back( (float)( measured * 1000.0 ) );
 	if( frameTimes.size() > 240 )
 		frameTimes.pop_front();
@@ -3062,8 +3093,11 @@ void App::Frame()
 		UpdateLights( !control.midiLights );
 	UpdateNimsLink( dt );
 	UpdateAudioInput( now, dt );
-	UpdatePlayback( dt );
-	UpdateTimeline( dt );
+	if( tick )
+	{
+		UpdatePlayback( compositionDt );
+		UpdateTimeline( compositionDt );
+	}
 	UpdateAudio();
 	if( !composition.paused )
 		composition.beat += dt * composition.speed * composition.bpm / 60.0;
@@ -3073,7 +3107,7 @@ void App::Frame()
 		undoBpm = composition.bpm;
 	RunQueuedLaunches( false );
 	frame.time  = now - startTime;
-	frame.delta = dt;
+	frame.delta = compositionDt;
 	frame.bpm   = composition.bpm;
 	frame.beat  = composition.beat;
 	// The setup on show is drawn when it is live, edited, captured or on the monitor; the other one while the editor
@@ -3091,7 +3125,8 @@ void App::Frame()
 		for( const Canvas& c : timelineOutput.canvases )
 			canvases.push_back( { c.id, c.width, c.height } );
 	compositor.soloLayer = monitorShown && monitorSource == MonitorSource::Layer ? monitorLayer : -1;
-	compositor.Render( composition, frame, view == View::Arrangement, canvases );
+	if( tick )
+		compositor.Render( composition, frame, view == View::Arrangement, canvases );
 	UpdateQuickOutput();
 	if( now - chaserStageChecked > 0.5 )
 	{
@@ -3105,16 +3140,22 @@ void App::Frame()
 			list[ c.id ] = { compositor.CanvasTexture( c.id ), c.width, c.height };
 		return list;
 	};
-	if( liveDrawn )
+	// Between the composition's frames the outputs keep showing their last picture (and NDI sends nothing new),
+	// unless the editor is open: its handles and test patterns follow the mouse at the display's rate.
+	bool redraw = tick || panels.advancedOutput;
+	if( liveDrawn && redraw )
 		outputs.Render( live, compositor.CompositionTexture(), composition.width, composition.height, advancedLive, pictures( live ) );
-	if( otherDrawn )
+	if( otherDrawn && redraw )
 		editOutputs.Render( EditedOutput(), compositor.CompositionTexture(), composition.width, composition.height, false, pictures( EditedOutput() ) );
 	if( quickLive )
-		quickOutputs.Render( quickOutput, compositor.CompositionTexture(), composition.width, composition.height );
+	{
+		if( tick )
+			quickOutputs.Render( quickOutput, compositor.CompositionTexture(), composition.width, composition.height );
+	}
 	else
 		quickOutputs.StopSharing(); // the composition no longer shared
 	UpdatePreview( dt );
-	if( Clip* selected = composition.SelectedClip() )
+	if( Clip* selected = composition.SelectedClip(); selected && tick )
 		if( selected->generator || ( selected->Loaded() && selected->player->Active() ) )
 			compositor.RenderClipAlone( *selected, preview, composition.width, composition.height, frame );
 	glFlush(); // makes the new composition visible to the output window's context

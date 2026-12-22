@@ -438,6 +438,9 @@ struct Composition
 	float audioVolume = 1.0f; // master volume of every clip's sound
 	float speed      = 1.0f;
 	double bpm       = 120.0;
+	// The composition's frame rate: 0 follows the display (or the output's), else 24, 25, 30, 50 or 60. The
+	// interface stays at the display's rate; the composition and the outputs get a new picture only this often.
+	int frameRate    = 0;
 	bool paused      = false;
 	bool bypass      = false; // the whole output black
 	float crossfader = 0.5f;  // 0: group A only, 1: group B only

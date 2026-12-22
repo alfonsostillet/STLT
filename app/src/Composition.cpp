@@ -542,6 +542,7 @@ std::string SaveComposition( const Composition& c, bool withShownDeck, double bp
 	root[ "master" ]  = c.master;
 	root[ "audioVolume" ] = c.audioVolume;
 	root[ "speed" ]   = c.speed;
+	root[ "frameRate" ] = c.frameRate;
 	root[ "bpm" ]     = bpm >= 0 ? bpm : c.bpm;
 	root[ "launchQuantize" ] = LaunchQuantizeName( c.quantize );
 	root[ "crossfader" ] = c.crossfader;
@@ -869,6 +870,7 @@ bool LoadComposition( const std::string& text, Composition& out, std::string& er
 	c.audioVolume = std::clamp( root.value( "audioVolume", 1.0f ), 0.0f, 1.0f );
 	c.speed   = root.value( "speed", c.speed );
 	c.bpm     = root.value( "bpm", c.bpm );
+	c.frameRate = std::clamp( root.value( "frameRate", 0 ), 0, 240 );
 	c.quantize = ByName( root.value( "launchQuantize", json() ), LaunchQuantizeName, LaunchQuantize::Now );
 	c.crossfader = std::clamp( root.value( "crossfader", 0.5f ), 0.0f, 1.0f );
 	c.target     = ByName( root.value( "clipTarget", json() ), ClipTargetName, ClipTarget::OwnLayer );

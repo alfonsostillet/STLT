@@ -2842,6 +2842,50 @@ void DrawCompositionPanel( App& app )
 			comp.width  = std::clamp( size[ 0 ], 16, 16384 );
 			comp.height = std::clamp( size[ 1 ], 16, 16384 );
 		}
+		// The frame rate: the display's, or one of the video rates. The interface keeps the display's either way.
+		ParamLabel( "Frame Rate" );
+		double display = app.DisplayRate();
+		char shownRate[ 48 ];
+		if( comp.frameRate > 0 )
+			std::snprintf( shownRate, sizeof( shownRate ), "%d fps", comp.frameRate );
+		else
+			std::snprintf( shownRate, sizeof( shownRate ), "Auto (display, %.4g fps)", std::round( display * 100 ) / 100 );
+		if( ImGui::BeginCombo( "##frameRate", shownRate ) )
+		{
+			char autoName[ 48 ];
+			std::snprintf( autoName, sizeof( autoName ), "Auto (display, %.4g fps)", std::round( display * 100 ) / 100 );
+			if( ImGui::Selectable( autoName, comp.frameRate == 0 ) )
+				comp.frameRate = 0;
+			for( int rate : { 24, 25, 30, 50, 60 } )
+			{
+				char name[ 16 ];
+				std::snprintf( name, sizeof( name ), "%d fps", rate );
+				if( ImGui::Selectable( name, comp.frameRate == rate ) )
+					comp.frameRate = rate;
+			}
+			ImGui::EndCombo();
+		}
+		if( ImGui::IsItemHovered() )
+			Tip( "How often the composition and the outputs (NDI included) get a new picture. Auto follows the display.\n"
+			     "The interface stays at the display's rate either way." );
+		if( comp.frameRate > 0 )
+		{
+			// Even only when the display shows each picture the same number of times.
+			double frames = display / comp.frameRate;
+			if( comp.frameRate > display + 0.5 )
+			{
+				ParamLabel( "" );
+				ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Warning ), "Faster than the display (%.4g Hz):\nsome pictures are never shown.",
+				                    std::round( display * 100 ) / 100 );
+			}
+			else if( std::fabs( frames - std::round( frames ) ) > 0.02 )
+			{
+				ParamLabel( "" );
+				ImGui::TextColored( ImGui::ColorConvertU32ToFloat4( theme::Warning ), "Uneven on this %.4g Hz display: pictures\nlast %d or %d refreshes. "
+				                    "Set the display\nto a multiple of %d Hz for smooth motion.",
+				                    std::round( display * 100 ) / 100, (int)std::floor( frames ), (int)std::ceil( frames ), comp.frameRate );
+			}
+		}
 		ImGui::EndTable();
 	}
 	if( ImGui::CollapsingHeader( "Effects", ImGuiTreeNodeFlags_DefaultOpen ) )

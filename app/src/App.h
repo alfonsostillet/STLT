@@ -432,9 +432,16 @@ private:
 	double FrameStep( double measured );
 	std::unique_ptr< FrameClock > frameClock;
 
+	// The composition's own frame rate (Composition.frameRate): time gathered since its last picture.
+	double compositionTime = 0;
+
 public:
 	double FramePeriod() const { return frameClock ? frameClock->Period() : 0; }
 	bool ClockLocked() const { return frameClock && frameClock->Locked(); }
+	// The display's refresh rate, as the frame clock measured it (60 until it knows).
+	double DisplayRate() const { return FramePeriod() > 0 ? 1.0 / FramePeriod() : 60.0; }
+	// The rate the composition and the outputs get new pictures at: its own, or the display's.
+	double CompositionRate() const { return composition.frameRate > 0 ? composition.frameRate : DisplayRate(); }
 
 private:
 	void DrawUi();
