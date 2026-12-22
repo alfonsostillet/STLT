@@ -7,6 +7,13 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 - [ ] **The menus after the Advanced Output**: open the editor, work on the slices (drag them, right-click one, open a menu), close it (its X, *Ctrl+Shift+A*, or Save / Discard in the question). Composition, Layer, Column, Clip and Output must open at the first click, and the faders must move. Try with the output on Advanced and the screens on the projectors.
 - [ ] **Ctrl+T** with the output fullscreen on the display STLT is on: the output becomes a window and the interface answers again. The same with Advanced on, with the editor open, and pressing Ctrl+T after clicking on the output. *Output → Back to the Interface* does the same.
 
+## Importing many files (new)
+
+- [ ] **Drop 11 or more files** from Explorer onto a cell: a window asks how to lay them out. Try *On one layer*, *Spread on layers* (4) and *In a grid* (4 × 5), *By rows* and *By columns*: the preview must match what lands on the deck, starting at the cell you dropped on.
+- [ ] **Cells with a clip** are skipped (grey in the preview), and layers that are missing are added.
+- [ ] **The order**: *As they came* follows the selection in Explorer; *By name* puts clip2 before clip10. Tell me if Explorer's order is not the one you expect.
+- [ ] **Composition → Import Media...** with more than 10 files: the same window, from the selected cell. 10 files or fewer load as before.
+
 ## STLT-CHASER panel (new)
 
 - [ ] **Open Panel**: put STLT-CHASER on the composition, a layer and a clip. The chain shows Mix and *Open Panel*; the panel opens apart, can float or dock, and its title says where the effect is.

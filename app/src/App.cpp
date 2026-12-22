@@ -27,6 +27,7 @@
 #include "ui/ControlUi.h"
 #include "ui/EffectsUi.h"
 #include "ui/FileDialogs.h"
+#include "ui/ImportUi.h"
 #include "chaser/ChaserLink.h"
 #include "ui/Panels.h"
 #include "ui/TraktorUi.h"
@@ -3122,6 +3123,8 @@ void App::Frame()
 	if( !dialogError.empty() )
 		SetStatus( "File dialog: " + dialogError + " (Composition > Type a Path works without it)", true );
 
+	if( frameCount == 3 && !options.drops.empty() )
+		droppedPaths = options.drops;
 	ApplyUiScale();
 	ImGui_ImplOpenGL3_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
@@ -3305,6 +3308,7 @@ void App::DrawUi()
 	if( advancedWasShown && !panels.advancedOutput )
 		ResetInterfaceInput();
 	DrawDisplayIdentities( *this );
+	DrawImportDialog( *this );
 	droppedPaths.clear();
 }
 }

@@ -429,6 +429,7 @@ add_executable(stlt-vj WIN32 MACOSX_BUNDLE
     src/ui/ControlUi.h
     src/ui/EffectsUi.cpp
     src/ui/ChaserPanel.cpp
+    src/ui/ImportUi.cpp
     src/ui/EffectsUi.h
     src/ui/FileDialogs.cpp
     src/ui/FileDialogs.h

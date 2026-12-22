@@ -64,6 +64,7 @@ struct LaunchOptions
 	// --control-at FRAME,ADDRESS: the control (an address of control/Control.h, pressed) at that frame, as if the VJ
 	// pressed its key then (for tests).
 	std::vector< std::pair< int, std::string > > controlsAt;
+	std::vector< std::string > drops; // --drop PATH (repeated): files dropped on the window at frame 3 (for tests)
 };
 
 // What the outputs show, as in Resolume's Output menu: nothing, the composition in a window or fullscreen on one

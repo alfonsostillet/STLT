@@ -116,6 +116,8 @@ int main( int argc, char** argv )
 			if( std::sscanf( argv[ ++i ], "%d,%d", &layer, &column ) == 2 )
 				options.launches.push_back( { layer, column } );
 		}
+		else if( arg == "--drop" && hasValue )
+			options.drops.push_back( argv[ ++i ] );
 		else if( arg == "--fx" && hasValue )
 		{
 			std::string value = argv[ ++i ];

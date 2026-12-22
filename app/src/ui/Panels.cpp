@@ -20,6 +20,7 @@
 #include "ui/ControlUi.h"
 #include "ui/EffectsUi.h"
 #include "ui/FileDialogs.h"
+#include "ui/ImportUi.h"
 #include "ui/Theme.h"
 #include "ui/Widgets.h"
 
@@ -279,6 +280,22 @@ const Listing& ListDirectory( const std::string& directory )
 // Loads `paths` into consecutive cells of a layer, starting at `column`.
 void LoadInto( App& app, int layer, int column, const std::vector< std::string >& paths )
 {
+	// Many files at once: a window asks how to lay them out (a composition among them opens as before).
+	std::vector< std::string > media;
+	bool composition = false;
+	for( const std::string& path : paths )
+	{
+		composition = composition || IsComposition( fs::u8path( path ) );
+		if( IsMediaFile( fs::u8path( path ) ) )
+			media.push_back( path );
+	}
+	if( !composition && (int)media.size() > kImportAskAbove )
+	{
+		if( media.size() < paths.size() )
+			app.SetStatus( "Sound files go on the timeline's audio tracks (Arrangement view, Tab)", true );
+		AskImport( app, layer, column, media );
+		return;
+	}
 	for( const std::string& path : paths )
 	{
 		if( IsComposition( fs::u8path( path ) ) )
