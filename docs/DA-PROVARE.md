@@ -7,6 +7,10 @@ Fixes already made and checked by the automatic tests, to try on a real PC befor
 - [ ] **The menus after the Advanced Output**: open the editor, work on the slices (drag them, right-click one, open a menu), close it (its X, *Ctrl+Shift+A*, or Save / Discard in the question). Composition, Layer, Column, Clip and Output must open at the first click, and the faders must move. Try with the output on Advanced and the screens on the projectors.
 - [ ] **Ctrl+T** with the output fullscreen on the display STLT is on: the output becomes a window and the interface answers again. The same with Advanced on, with the editor open, and pressing Ctrl+T after clicking on the output. *Output → Back to the Interface* does the same.
 
+## Advanced Output: orange frame (new)
+
+- [ ] **The editor** (Ctrl+Shift+A) has an orange frame 5 pixels wide and an orange title (or tab when docked), floating, docked and on a second monitor alike.
+
 ## Frame rate of the composition (new)
 
 - [ ] **Composition panel → Frame Rate**: Auto shows the display's rate (60 or 59.94). Pick 30 on a 60 Hz display: clips and effects move at 30, the interface (menus, faders, the fps at the top right) stays at 60.

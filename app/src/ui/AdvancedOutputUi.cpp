@@ -3587,7 +3587,30 @@ void DrawMapStep( App& app, AdvancedOutputSetup& setup, float height )
 void DrawAdvancedOutputPanel( App& app )
 {
 	ImGui::SetNextWindowSize( ImVec2( Ui( 1400 ), Ui( 800 ) ), ImGuiCond_FirstUseEver );
+	// Set apart from the rest of the interface: a title (or tab) tinted orange and an orange frame, so the editor
+	// is never taken for the show.
+	ImU32 accent = theme::Accent;
+	ImVec4 tint  = ImGui::ColorConvertU32ToFloat4( accent );
+	ImVec4 dim( tint.x * 0.45f, tint.y * 0.45f, tint.z * 0.45f, 1 );
+	ImVec4 bright( tint.x * 0.7f, tint.y * 0.7f, tint.z * 0.7f, 1 );
+	ImGui::PushStyleColor( ImGuiCol_TitleBg, dim );
+	ImGui::PushStyleColor( ImGuiCol_TitleBgCollapsed, dim );
+	ImGui::PushStyleColor( ImGuiCol_TitleBgActive, bright );
+	ImGui::PushStyleColor( ImGuiCol_TabSelected, bright );
+	ImGui::PushStyleColor( ImGuiCol_TabDimmedSelected, dim );
+	ImGui::PushStyleColor( ImGuiCol_TabSelectedOverline, tint );
+	ImGui::PushStyleColor( ImGuiCol_TabDimmedSelectedOverline, tint );
 	bool shown = ImGui::Begin( panel::AdvancedOutput, &app.panels.advancedOutput );
+	ImGui::PopStyleColor( 7 );
+	if( shown )
+	{
+		// The frame: 5 pixels inside the window's edge, over everything in it.
+		float thick  = std::max( 1.0f, std::round( Ui( 5 ) ) );
+		ImVec2 min   = ImGui::GetWindowPos();
+		ImVec2 max( min.x + ImGui::GetWindowWidth(), min.y + ImGui::GetWindowHeight() );
+		ImDrawList* over = ImGui::GetForegroundDrawList( ImGui::GetWindowViewport() );
+		over->AddRect( ImVec2( min.x + thick * 0.5f, min.y + thick * 0.5f ), ImVec2( max.x - thick * 0.5f, max.y - thick * 0.5f ), accent, 0, 0, thick );
+	}
 	// Closed with unsaved edits: it stays, and asks (DrawAdvancedOutputSavePrompt).
 	if( !app.panels.advancedOutput && app.outputSavePrompt == 0 && app.OutputUnsaved() )
 	{
