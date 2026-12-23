@@ -83,6 +83,15 @@ struct Animation
 	float Evaluate( double beat ) const;
 };
 
+// An animation's choices as rows of buttons (STLT-CHASER's panel), numbered so by remote control: "animate" (Off Saw
+// Ping-pong Sine Square Random), "unit" (Beats, Seconds) and "beats" (1/4 1/2 1 2 4 8 16).
+constexpr AnimMode kAnimButtonModes[] = { AnimMode::Off, AnimMode::Saw, AnimMode::PingPong, AnimMode::Sine, AnimMode::Square, AnimMode::Random };
+constexpr float kAnimButtonBeats[]    = { 0.25f, 0.5f, 1, 2, 4, 8, 16 };
+// Presses button `choice` (0-based) of `row`; false if there is no such button.
+bool PressAnimationButton( Animation& a, const std::string& row, int choice );
+// Whether that button is the one lit.
+bool AnimationButtonOn( const Animation& a, const std::string& row, int choice );
+
 // What animations follow besides the beat: the time and the sound coming in, set once a frame by the app.
 struct AnimationClock
 {

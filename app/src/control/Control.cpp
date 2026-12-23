@@ -13,7 +13,7 @@ bool ControlTarget::IsButton() const
 	       || kind == Kind::Stop || kind == Kind::ClipCue || kind == Kind::LayerCue || kind == Kind::LayerNextClip || kind == Kind::LayerPrevClip
 	       || kind == Kind::SelectedNextClip || kind == Kind::SelectedPrevClip || kind == Kind::NextColumn || kind == Kind::PrevColumn
 	       || kind == Kind::DeckSelect || kind == Kind::NextDeck || kind == Kind::PrevDeck || kind == Kind::TimelineCue || kind == Kind::TimelineNextCue
-	       || kind == Kind::TimelinePrevCue || kind == Kind::TimelineStop;
+	       || kind == Kind::TimelinePrevCue || kind == Kind::TimelineStop || ( kind == Kind::EffectParam && choice >= 0 );
 }
 
 bool ControlTarget::IsSwitch() const
@@ -66,6 +66,11 @@ std::string EffectParamAddress( const std::string& scope, int slot, const std::s
 	return scope + "/video/effects/" + std::to_string( slot + 1 ) + "/params/" + AddressName( paramName );
 }
 
+std::string EffectButtonAddress( const std::string& scope, int slot, const std::string& paramName, const std::string& row, int choice )
+{
+	return EffectParamAddress( scope, slot, paramName ) + ( row.empty() ? "" : "/" + row ) + "/" + std::to_string( choice + 1 );
+}
+
 bool ParseControlAddress( const std::string& address, ControlTarget& t )
 {
 	using Kind               = ControlTarget::Kind;
@@ -97,14 +102,16 @@ bool ParseControlAddress( const std::string& address, ControlTarget& t )
 	if( p.empty() || p[ 0 ] != "composition" )
 		return false;
 	size_t n = p.size();
-	// Effect parameters, from any scope: .../video/effects/S/params/NAME
-	if( n >= 6 && p[ n - 5 ] == "video" && p[ n - 4 ] == "effects" && p[ n - 2 ] == "params" )
+	// Effect parameters, from any scope: .../video/effects/S/params/NAME, and a button of its row after it.
+	for( size_t v = 1; v + 4 < n && v <= 5; v += 2 )
 	{
-		t.slot  = Index( p[ n - 3 ] );
-		t.param = p[ n - 1 ];
+		if( p[ v ] != "video" || p[ v + 1 ] != "effects" || p[ v + 3 ] != "params" )
+			continue;
+		t.slot  = Index( p[ v + 2 ] );
+		t.param = p[ v + 4 ];
 		if( t.slot < 0 )
 			return false;
-		size_t scope = n - 5; // parts before "video"
+		size_t scope = v; // parts before "video"
 		if( scope == 3 && p[ 1 ] == "layers" )
 			t.layer = Index( p[ 2 ] );
 		else if( scope == 5 && p[ 1 ] == "layers" && p[ 3 ] == "clips" )
@@ -117,6 +124,16 @@ bool ParseControlAddress( const std::string& address, ControlTarget& t )
 		else if( scope != 1 )
 			return false;
 		if( scope > 1 && t.layer < 0 )
+			return false;
+		size_t rest = n - ( v + 5 );
+		if( rest == 1 )
+			t.choice = Index( p[ n - 1 ] );
+		else if( rest == 2 && ( p[ n - 2 ] == "animate" || p[ n - 2 ] == "unit" || p[ n - 2 ] == "beats" ) )
+		{
+			t.row    = p[ n - 2 ];
+			t.choice = Index( p[ n - 1 ] );
+		}
+		if( rest > 0 && t.choice < 0 )
 			return false;
 		t.kind = Kind::EffectParam;
 		return true;

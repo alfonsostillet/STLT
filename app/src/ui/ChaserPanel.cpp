@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 #include "App.h"
@@ -31,6 +32,12 @@ struct Ctx
 		if( !scope.empty() )
 			MapTarget( app, EffectParamAddress( scope, slot, paramName ) );
 	}
+	// One button of a parameter's row, mapped on its own (row "": its own choices; "animate", "unit", "beats").
+	void MapButton( const std::string& paramName, const std::string& row, int choice ) const
+	{
+		if( !scope.empty() )
+			MapTarget( app, EffectButtonAddress( scope, slot, paramName, row, choice ) );
+	}
 };
 
 int OptionIndex( const ParamInfo& p, float value )
@@ -51,12 +58,13 @@ std::string Plain( const std::string& name )
 	return name.rfind( kPlayingMark, 0 ) == 0 ? name.substr( std::char_traits< char >::length( kPlayingMark ) ) : name;
 }
 
-// A row of buttons side by side filling the width, the chosen one lit. Returns the one clicked, or -1.
-int Segmented( const std::vector< std::string >& labels, int chosen, const std::vector< const char* >& tips = {} )
+// A row of buttons side by side filling the width, the chosen one lit. Returns the one clicked, or -1. `map`, after
+// each button, gives it a MIDI or key mapping of its own.
+int Segmented( const std::vector< std::string >& labels, int chosen, const std::vector< const char* >& tips = {},
+               const std::function< void( int ) >& map = {} )
 {
 	int clicked   = -1;
 	float spacing = Ui( 2 );
-	ImGui::BeginGroup(); // one item for the mapping overlay
 	float width   = ( ImGui::GetContentRegionAvail().x - spacing * ( labels.size() - 1 ) ) / (float)labels.size();
 	for( int k = 0; k < (int)labels.size(); ++k )
 	{
@@ -77,8 +85,9 @@ int Segmented( const std::vector< std::string >& labels, int chosen, const std::
 			ImGui::PopStyleColor( 3 );
 		if( k < (int)tips.size() && tips[ k ] && ImGui::IsItemHovered( ImGuiHoveredFlags_DelayNormal ) )
 			Tip( "%s", tips[ k ] );
+		if( map )
+			map( k );
 	}
-	ImGui::EndGroup();
 	return clicked;
 }
 
@@ -209,10 +218,9 @@ int ParamRow( const Ctx& ctx, int i )
 	{
 		Label( p.displayName.c_str() );
 		bool on = effect.Value( i ) >= 0.5f;
-		int hit = Segmented( { "Off", "On" }, on ? 1 : 0 );
+		int hit = Segmented( { "Off", "On" }, on ? 1 : 0, {}, [ & ]( int k ) { ctx.MapButton( p.name, "", k ); } );
 		if( hit >= 0 )
 			effect.SetValue( i, hit == 1 ? 1.0f : 0.0f );
-		ctx.Map( p.name );
 		break;
 	}
 	case ParamKind::Event:
@@ -395,28 +403,28 @@ void StepRows( const Ctx& ctx, int i )
 	}
 	ctx.Map( p.name );
 
+	// Every button of these rows has a mapping of its own (EffectButtonAddress), as the buttons of Driver and Scaling.
+	auto lit = [ & ]( const char* row, int count ) {
+		for( int k = 0; k < count; ++k )
+			if( AnimationButtonOn( a, row, k ) )
+				return k;
+		return -1;
+	};
+	auto mapRow = [ & ]( const char* row ) { return [ &ctx, &p, row ]( int k ) { ctx.MapButton( p.name, row, k ); }; };
 	Label( "Animate" );
-	const AnimMode modes[] = { AnimMode::Off, AnimMode::Saw, AnimMode::PingPong, AnimMode::Sine, AnimMode::Square, AnimMode::Random };
-	int chosen             = -1;
-	for( int k = 0; k < (int)std::size( modes ); ++k )
-		if( a.mode == modes[ k ] )
-			chosen = k;
-	int hit = Segmented( { "Off", "Saw", "P-P", "Sin", "Sq", "Rnd" }, chosen,
+	int hit = Segmented( { "Off", "Saw", "P-P", "Sin", "Sq", "Rnd" }, lit( "animate", (int)std::size( kAnimButtonModes ) ),
 	                     { "Not moving", "Saw: 0 to 1, then back to 0", "Ping-pong: 0 to 1 and back", "Sine", "Square: 0 and 1 in turn",
-	                       "Random: a new place every period" } );
+	                       "Random: a new place every period" },
+	                     mapRow( "animate" ) );
 	if( hit >= 0 )
-		a.mode = modes[ hit ];
+		PressAnimationButton( a, "animate", hit );
 	if( a.mode != AnimMode::Off && !IsAudioMode( a.mode ) && !IsTraktorMode( a.mode ) )
 	{
 		Label( "" );
-		int unit = Segmented( { "Beats", "Sec" }, a.seconds ? 1 : 0, { "The period follows the tempo", "The period in seconds, at its own pace" } );
-		if( unit == 0 && a.seconds )
-		{
-			a.seconds = false;
-			a.beats   = std::clamp( std::exp2( std::round( std::log2( std::max( a.beats, 0.25f ) ) ) ), 0.25f, 16.0f );
-		}
-		else if( unit == 1 && !a.seconds )
-			a.seconds = true;
+		int unit = Segmented( { "Beats", "Sec" }, a.seconds ? 1 : 0, { "The period follows the tempo", "The period in seconds, at its own pace" },
+		                      mapRow( "unit" ) );
+		if( unit >= 0 )
+			PressAnimationButton( a, "unit", unit );
 		Label( "" );
 		if( a.seconds )
 		{
@@ -426,14 +434,10 @@ void StepRows( const Ctx& ctx, int i )
 		}
 		else
 		{
-			const float beats[] = { 0.25f, 0.5f, 1, 2, 4, 8, 16 };
-			int on              = -1;
-			for( int k = 0; k < (int)std::size( beats ); ++k )
-				if( std::fabs( a.beats - beats[ k ] ) < 1e-3f )
-					on = k;
-			int pick = Segmented( { "\xc2\xbc", "\xc2\xbd", "1", "2", "4", "8", "16" }, on );
+			int pick = Segmented( { "\xc2\xbc", "\xc2\xbd", "1", "2", "4", "8", "16" }, lit( "beats", (int)std::size( kAnimButtonBeats ) ), {},
+			                      mapRow( "beats" ) );
 			if( pick >= 0 )
-				a.beats = beats[ pick ];
+				PressAnimationButton( a, "beats", pick );
 		}
 	}
 	ImGui::PopID();
@@ -530,26 +534,33 @@ void DrawPanel( App& app, Effect& effect, const std::string& scope, int slot )
 	}
 	ImGui::Separator();
 
-	// The chase itself.
+	// The chase itself. Scaling first: it is for Chaser and All alike, so it stays in one place above Driver.
 	if( BeginRows( "##chase" ) )
 	{
+		// A menu as a row of buttons, each with a MIDI or key mapping of its own.
+		auto buttons = [ & ]( int i ) {
+			const ParamInfo& p = params[ i ];
+			ImGui::PushID( i );
+			Label( p.displayName.c_str() );
+			int hit = Segmented( p.options, OptionIndex( p, effect.Value( i ) ), {}, [ & ]( int k ) { ctx.MapButton( p.name, "", k ); } );
+			if( hit >= 0 && hit < (int)p.optionValues.size() )
+				effect.SetValue( i, p.optionValues[ hit ] );
+			ImGui::PopID();
+		};
+		int scalingParam = effect.FindParam( "Scaling" );
+		if( scalingParam >= 0 && params[ scalingParam ].group.empty() && params[ scalingParam ].kind == ParamKind::Option && params[ scalingParam ].visible )
+			buttons( scalingParam );
 		for( int i = 0; i < (int)params.size(); )
 		{
 			const ParamInfo& p = params[ i ];
-			if( !p.group.empty() || i == sequenceParam || !p.visible )
+			if( !p.group.empty() || i == sequenceParam || i == scalingParam || !p.visible )
 			{
 				++i;
 				continue;
 			}
-			if( p.name == "Driver" || p.name == "Scaling" )
+			if( p.name == "Driver" )
 			{
-				ImGui::PushID( i );
-				Label( p.displayName.c_str() );
-				int hit = Segmented( p.options, OptionIndex( p, effect.Value( i ) ) );
-				if( hit >= 0 && hit < (int)p.optionValues.size() )
-					effect.SetValue( i, p.optionValues[ hit ] );
-				ctx.Map( p.name );
-				ImGui::PopID();
+				buttons( i );
 				++i;
 			}
 			else if( p.name == "Step" )

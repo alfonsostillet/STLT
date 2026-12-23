@@ -51,6 +51,22 @@ static void TestAddresses()
 	CHECK( ParseControlAddress( "/composition/layers/4/video/effects/1/params/hue_shift", t ) && t.kind == Kind::EffectParam && t.layer == 3 && t.column == -1 && t.slot == 0 );
 	CHECK( ParseControlAddress( "/composition/layers/1/clips/5/video/effects/3/params/x", t ) && t.kind == Kind::EffectParam && t.layer == 0 && t.column == 4 && t.slot == 2 );
 	CHECK( EffectParamAddress( "/composition/layers/2", 0, "Hue Shift" ) == "/composition/layers/2/video/effects/1/params/hue_shift" );
+	CHECK( ParseControlAddress( "/composition/video/effects/2/params/amount", t ) && t.choice == -1 && t.row.empty() && !t.IsButton() );
+	// One button of a parameter's row, each mapped on its own: a menu's choice, a switch's Off or On, the animation.
+	CHECK( ParseControlAddress( "/composition/video/effects/1/params/driver/2", t ) && t.kind == Kind::EffectParam && t.param == "driver"
+	       && t.row.empty() && t.choice == 1 && t.IsButton() );
+	CHECK( ParseControlAddress( "/composition/layers/3/video/effects/2/params/step/animate/6", t ) && t.kind == Kind::EffectParam && t.layer == 2
+	       && t.slot == 1 && t.param == "step" && t.row == "animate" && t.choice == 5 );
+	CHECK( ParseControlAddress( "/composition/layers/1/clips/2/video/effects/1/params/step/unit/1", t ) && t.column == 1 && t.row == "unit" && t.choice == 0 );
+	CHECK( ParseControlAddress( "/composition/video/effects/1/params/step/beats/7", t ) && t.row == "beats" && t.choice == 6 );
+	CHECK( !ParseControlAddress( "/composition/video/effects/1/params/step/speed/1", t ) );
+	CHECK( !ParseControlAddress( "/composition/video/effects/1/params/driver/0", t ) );
+	CHECK( !ParseControlAddress( "/composition/video/effects/1/params/driver/x", t ) );
+	CHECK( !ParseControlAddress( "/composition/video/effects/1/params/step/beats/1/2", t ) );
+	CHECK( EffectButtonAddress( "/composition", 0, "Driver", "", 1 ) == "/composition/video/effects/1/params/driver/2" );
+	CHECK( EffectButtonAddress( "/composition/layers/2", 3, "Step", "beats", 0 ) == "/composition/layers/2/video/effects/4/params/step/beats/1" );
+	CHECK( Retarget( "/composition/layers/2/video/effects/1/params/scaling/3", MappingTarget::SelectedLayer, 4, -1, -1 )
+	       == "/composition/layers/5/video/effects/1/params/scaling/3" );
 	// Not ours, or out of range.
 	CHECK( !ParseControlAddress( "/composition/layers/0/clear", t ) );
 	CHECK( !ParseControlAddress( "/composition/layers/x/clear", t ) );
