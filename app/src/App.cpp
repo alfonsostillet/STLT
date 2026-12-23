@@ -1650,6 +1650,21 @@ void App::UpdateAudioInput( double now, double dt )
 	SetAnimationClock( clock );
 }
 
+// The effect a control address names, if its chain and slot are there.
+static Effect* EffectAt( Composition& composition, const ControlTarget& t )
+{
+	bool layerOk       = t.layer >= 0 && t.layer < (int)composition.layers.size();
+	bool columnOk      = t.column >= 0 && t.column < composition.ColumnCount();
+	EffectChain* chain = t.layer < 0 ? &composition.effects
+	                     : !layerOk   ? nullptr
+	                     : t.column < 0 ? &composition.layers[ t.layer ].effects
+	                     : columnOk     ? &composition.layers[ t.layer ].clips[ t.column ].effects
+	                                    : nullptr;
+	if( !chain || t.slot < 0 || t.slot >= (int)chain->size() || !( *chain )[ t.slot ].effect )
+		return nullptr;
+	return ( *chain )[ t.slot ].effect.get();
+}
+
 Light App::LightFor( const std::string& address )
 {
 	using Kind = ControlTarget::Kind;
@@ -1706,6 +1721,28 @@ Light App::LightFor( const std::string& address )
 	}
 	case Kind::TempoTap: // blinks with the beat
 		return composition.beat - std::floor( composition.beat ) < 0.15 ? Light::On : Light::Off;
+	case Kind::EffectParam:
+	{
+		// A button of a parameter's row: lit when it is the one chosen.
+		Effect* effect = t.choice >= 0 ? EffectAt( composition, t ) : nullptr;
+		if( !effect )
+			return Light::Off;
+		for( int i = 0; i < (int)effect->Params().size(); ++i )
+		{
+			const ParamInfo& p = effect->Params()[ i ];
+			if( AddressName( p.name ) != t.param )
+				continue;
+			bool on = false;
+			if( !t.row.empty() )
+				on = p.IsAnimatable() && AnimationButtonOn( effect->Anim( i ), t.row, t.choice );
+			else if( p.kind == ParamKind::Bool )
+				on = ( effect->Value( i ) >= 0.5f ? 1 : 0 ) == t.choice;
+			else if( p.kind == ParamKind::Option && t.choice < (int)p.optionValues.size() )
+				on = std::fabs( effect->Value( i ) - p.optionValues[ t.choice ] ) < 1e-4f;
+			return on ? Light::On : Light::Ready;
+		}
+		return Light::Off;
+	}
 	default:
 	{
 		// Other buttons are there to press: lit dimly; faders have no light.
@@ -2010,19 +2047,47 @@ bool App::ApplyControl( const std::string& address, bool hasValue, float value, 
 		return true;
 	case Kind::EffectParam:
 	{
-		EffectChain* chain = t.layer < 0 ? &composition.effects
-		                     : !layerOk   ? nullptr
-		                     : t.column < 0 ? &composition.layers[ t.layer ].effects
-		                     : columnOk     ? &composition.layers[ t.layer ].clips[ t.column ].effects
-		                                    : nullptr;
-		if( !chain || t.slot >= (int)chain->size() || !( *chain )[ t.slot ].effect )
+		Effect* found = EffectAt( composition, t );
+		if( !found )
 			return false;
-		Effect& effect = *( *chain )[ t.slot ].effect;
+		Effect& effect = *found;
 		for( int i = 0; i < (int)effect.Params().size(); ++i )
 		{
 			const ParamInfo& p = effect.Params()[ i ];
 			if( AddressName( p.name ) != t.param )
 				continue;
+			// One button of the parameter's row, mapped on its own: a menu's choice, a switch's Off or On, or its
+			// animation's shape and period.
+			if( t.choice >= 0 )
+			{
+				if( !t.row.empty() )
+				{
+					if( !p.IsAnimatable() )
+						return false;
+					Animation probe = effect.Anim( i );
+					if( !PressAnimationButton( probe, t.row, t.choice ) )
+						return false;
+					if( press )
+						effect.Anim( i ) = probe;
+					return true;
+				}
+				if( p.kind == ParamKind::Bool )
+				{
+					if( press && t.choice < 2 )
+						effect.SetValue( i, (float)t.choice );
+					return t.choice < 2;
+				}
+				if( p.kind != ParamKind::Option || t.choice >= (int)p.optionValues.size() )
+					return false;
+				if( press )
+				{
+					if( effect.Name() == "STLT-CHASER" && p.name == "Sequence" )
+						SetChaserSequence( effect, t.choice );
+					else
+						effect.SetValue( i, p.optionValues[ t.choice ] );
+				}
+				return true;
+			}
 			// STLT-CHASER's sequence (its menu, from one knob, or its buttons, from pads) waits for the beat or bar as
 			// clips do.
 			if( effect.Name() == "STLT-CHASER" && p.name == "Sequence" && p.kind == ParamKind::Option )

@@ -66,6 +66,21 @@ static void TestAnimation()
 		previous = v;
 	}
 
+	// The animation's buttons (STLT-CHASER's panel and their own mappings): shape, unit and period.
+	{
+		Animation b;
+		CHECK( AnimationButtonOn( b, "animate", 0 ) && !AnimationButtonOn( b, "animate", 1 ) );
+		CHECK( PressAnimationButton( b, "animate", 3 ) && b.mode == AnimMode::Sine && AnimationButtonOn( b, "animate", 3 ) );
+		CHECK( PressAnimationButton( b, "beats", 0 ) && Near( b.beats, 0.25f ) && AnimationButtonOn( b, "beats", 0 ) );
+		CHECK( PressAnimationButton( b, "unit", 1 ) && b.seconds && AnimationButtonOn( b, "unit", 1 ) && !AnimationButtonOn( b, "beats", 0 ) );
+		b.beats = 3; // 3 seconds: back to beats, the nearest button
+		CHECK( PressAnimationButton( b, "unit", 0 ) && !b.seconds && Near( b.beats, 4 ) );
+		CHECK( PressAnimationButton( b, "beats", 6 ) && Near( b.beats, 16 ) );
+		CHECK( !PressAnimationButton( b, "animate", 6 ) && !PressAnimationButton( b, "beats", 7 ) && !PressAnimationButton( b, "unit", 2 )
+		       && !PressAnimationButton( b, "speed", 0 ) && !PressAnimationButton( b, "animate", -1 ) );
+		CHECK( b.mode == AnimMode::Sine && Near( b.beats, 16 ) );
+	}
+
 	// A period in seconds follows the clock, whatever the beat.
 	AnimationClock clock;
 	clock.seconds = 1.5;

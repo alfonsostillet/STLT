@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <iterator>
 
 namespace stltvj
 {
@@ -60,6 +61,42 @@ static float Hash( double n )
 {
 	double x = std::sin( n * 12.9898 + 78.233 ) * 43758.5453;
 	return (float)( x - std::floor( x ) );
+}
+
+bool PressAnimationButton( Animation& a, const std::string& row, int choice )
+{
+	if( choice < 0 )
+		return false;
+	if( row == "animate" && choice < (int)std::size( kAnimButtonModes ) )
+		a.mode = kAnimButtonModes[ choice ];
+	else if( row == "unit" && choice == 0 )
+	{
+		// Back to beats: the nearest of the buttons' lengths.
+		if( a.seconds )
+			a.beats = std::clamp( std::exp2( std::round( std::log2( std::max( a.beats, 0.25f ) ) ) ), 0.25f, 16.0f );
+		a.seconds = false;
+	}
+	else if( row == "unit" && choice == 1 )
+		a.seconds = true;
+	else if( row == "beats" && choice < (int)std::size( kAnimButtonBeats ) )
+	{
+		a.seconds = false;
+		a.beats   = kAnimButtonBeats[ choice ];
+	}
+	else
+		return false;
+	return true;
+}
+
+bool AnimationButtonOn( const Animation& a, const std::string& row, int choice )
+{
+	if( row == "animate" )
+		return choice >= 0 && choice < (int)std::size( kAnimButtonModes ) && a.mode == kAnimButtonModes[ choice ];
+	if( row == "unit" )
+		return choice == ( a.seconds ? 1 : 0 );
+	if( row == "beats" )
+		return !a.seconds && choice >= 0 && choice < (int)std::size( kAnimButtonBeats ) && std::fabs( a.beats - kAnimButtonBeats[ choice ] ) < 1e-3f;
+	return false;
 }
 
 float Animation::Evaluate( double beat ) const

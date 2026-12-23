@@ -37,6 +37,11 @@ namespace stltvj
 //   [scope]/video/effects/S/params/NAME              an effect parameter, 0..1 over its range; the scope is
 //                                                    /composition, /composition/layers/L or
 //                                                    /composition/layers/L/clips/C
+//   [scope]/video/effects/S/params/NAME/K            the K-th button of its row (1..): a menu's choice K, or a
+//                                                    switch's Off (1) and On (2); a button of its own
+//   [scope]/video/effects/S/params/NAME/animate/K    its animation: Off Saw Ping-pong Sine Square Random (1..6)
+//   [scope]/video/effects/S/params/NAME/unit/K       its animation's period in Beats (1) or Seconds (2)
+//   [scope]/video/effects/S/params/NAME/beats/K      its animation's period: 1/4 1/2 1 2 4 8 16 beats (1..7)
 //
 // Values are 0..1. Buttons (connect, clear, tap...) act when the value goes above 0; switches (bypassed, solo,
 // pause) follow the value, or flip when a message has none.
@@ -90,6 +95,10 @@ struct ControlTarget
 	int column = -1; // 0-based
 	int slot   = -1; // effect position in its chain, cue point or deck, 0-based
 	std::string param;
+	// A button of an effect parameter's row: the row ("" the parameter's own choices, or "animate", "unit",
+	// "beats") and the button, 0-based. -1: the parameter itself.
+	std::string row;
+	int choice = -1;
 	// Effect scope: the composition (layer < 0), a layer (column < 0) or a clip.
 
 	bool IsButton() const;
@@ -101,6 +110,9 @@ bool ParseControlAddress( const std::string& address, ControlTarget& target );
 std::string AddressName( const std::string& name );
 // The address of an effect parameter: `scope` as in the list above.
 std::string EffectParamAddress( const std::string& scope, int slot, const std::string& paramName );
+// The address of one button of an effect parameter's row: `row` "" (its own choices), "animate", "unit" or "beats";
+// `choice` 0-based.
+std::string EffectButtonAddress( const std::string& scope, int slot, const std::string& paramName, const std::string& row, int choice );
 
 // OSC (opensoundcontrol.org 1.0): messages, alone or in bundles, with float, integer, true/false and no arguments.
 struct OscMessage
